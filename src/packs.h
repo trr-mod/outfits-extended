@@ -21,14 +21,17 @@ struct Pack {
     std::map<std::string, fs::path> parts;   // HAND_..., HOLSTER_..., HEAD_...: Lara's other models, worn with its outfits
 };
 struct Outfit {
-    int pack;
+    int pack;                                // -1: it is the game's own
     fs::path file;
     std::string key;                         // what is remembered of the choice: pack folder/file name
     std::string label;                       // UTF-8
+    int game = 0;                            // the game's number of its own; 0: of a pack
 };
 struct Library {
     std::vector<Pack> packs;
-    std::vector<Outfit> outfits;
+    std::vector<Outfit> outfits;             // those of the packs; after them the game's own, from its number 1 on, if they were added
+    int modded = 0;                          // how many are of packs
+    fs::path items;                          // the folder of the game's models
     std::vector<fs::path> textures;          // the file of VIRTUAL + i
     std::vector<std::string> notes;          // what was left out or mended, and why
     int find(const std::string& key) const { // which outfit it is; -1: it is not there
@@ -36,6 +39,7 @@ struct Library {
             if (outfits[i].key == key) return static_cast<int>(i);
         return -1;
     }
+    int of_game(int number) const { return modded + number - 1; }
 };
 
 // Reads the packs in `folders`. `game`: 1, 2, 3, for packs that have a folder for each. `items`: the ITEM folder with the game's

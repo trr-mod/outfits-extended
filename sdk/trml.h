@@ -33,7 +33,8 @@
 extern "C" {
 #endif
 
-#define TRML_API 4u   // 2: views, value_text; 3: hook; 4: text, all languages
+#define TRML_API 7u   // 2: views, value_text; 3: hook; 4: text, all languages; 5: set_desc; 6: the page's desc in set_desc, a page in the page;
+                      // 7: classic, write, box
 
 typedef struct TrmlMod TrmlMod;   // the mod itself, as the loader knows it
 
@@ -43,13 +44,18 @@ enum {                    // TrmlRow.kind, and what its value means
     TRML_TOGGLE = 0,      // 0 off, 1 on
     TRML_CHOICE = 1,      // index into options
     TRML_SLIDER = 2,      // lo..hi in steps of step
-    TRML_KEY = 3,         // a Windows virtual-key code, 0 = none; on_press when it is pressed while playing
+    TRML_KEY = 3,         // a Windows virtual-key code, 0 = none, plus the TRML_CTRL... held with it; on_press when it is
+                          // pressed while playing
     TRML_BUTTON = 4,      // on_press when it is chosen
     TRML_INFO = 5,        // text on the right (unit, then set_text)
-    TRML_HEADING = 6      // a heading above the rows after it
+    TRML_HEADING = 6,     // a heading above the rows after it
+    TRML_PAGE = 7         // since TRML_API 6: opens a page of its own, with the rows after it that have TRML_ON_PAGE; Esc goes back.
+                          // unit: that page's title (none: the label). Its desc is also the text under that title, four lines at most
 };
 
-enum { TRML_SESSION = 1 };                                   // TrmlRow.flags: never saved, starts at its default
+enum { TRML_CTRL = 0x100, TRML_SHIFT = 0x200, TRML_ALT = 0x400 };   // in a key's value, from loader 0.12 on
+enum { TRML_SESSION = 1,                                     // TrmlRow.flags: never saved, starts at its default
+       TRML_ON_PAGE = 2 };                                   // on the page of the last TRML_PAGE before it, not on the mod's own
 // A page's colour. GOLD is the game's own: gold in Tomb Raider I, green in II, orange on blue in III (trml_theme).
 enum { TRML_GOLD = 0, TRML_MOSS = 1, TRML_CRIMSON = 2 };
 enum { TRML_TICK_PRE = 0, TRML_TICK_POST = 1 };              // before / after the game moves Lara (30 ticks a second)
@@ -78,7 +84,7 @@ typedef struct TrmlRow {
     const char* id;         // a-z 0-9 _ ; unique in the mod; the key in the settings file (not needed by a heading)
     const char* label;
     const char* desc;       // one or two sentences, shown while the row is selected (may be null)
-    const char* unit;       // slider: after the number; button: the text on it; info: its text
+    const char* unit;       // slider: after the number; button: the text on it; info: its text; page: its title
     double value;           // the default
     double lo, hi, step;    // slider
     const char* const* options;   // choice
@@ -124,6 +130,21 @@ typedef struct TrmlView {
     void* user;
 } TrmlView;
 
+// Since TRML_API 7: a text and a box as the games had them with their old graphics (TrmlHost.classic, write, box).
+enum { TRML_LEFT = 0, TRML_CENTRE = 1, TRML_RIGHT = 2 };     // TrmlText.align: x is the text's left edge, middle or right edge
+enum { TRML_PANEL = 0, TRML_TITLE = 1, TRML_SELECTED = 2 };  // the boxes of the game's menus: around a list, around its title, around what is selected
+#define TRML_OWN 0x1000000u                                  // a colour for letters: TRML_OWN + n, their own colours, n parts of 100 as light
+
+typedef struct TrmlText {
+    uint32_t size;          // sizeof(TrmlText)
+    const char* text;       // UTF-8, one line, in the language it is to be read in
+    int32_t x, y;           // y: the middle of its digits
+    int32_t digit;          // how tall a digit is, in pixels: about 7/10 of the size of a typeface
+    int32_t align;          // TRML_LEFT...
+    uint32_t colour;        // 0xRRGGBB, or TRML_OWN + n
+    int32_t edge;           // so many pixels of shade around it, to be read on anything; 0 on a box
+} TrmlText;
+
 typedef struct TrmlHost {
     uint32_t size;
     uint32_t api;
@@ -152,6 +173,22 @@ typedef struct TrmlHost {
     // since TRML_API 4
     // An English text of the mod in the language now, for what a view draws; any thread. It is valid as long as `english` is.
     const char* (*text)(TrmlMod*, const char* english);
+    // since TRML_API 5
+    // Another text for the row's desc, also while the menu shows it. It is translated like the first one; what is put together
+    // from pieces the mod asks for with text() and gives again when the language changes. "\n" begins a new line.
+    // Since TRML_API 6 the id "" is the page itself: its text under the title, four lines at most. The list of the mods shows
+    // only what comes before the first "\n". (A row without a desc leaves that place to the list, when the list is long.)
+    int (*set_desc)(TrmlMod*, const char* id, const char* desc);
+    // since TRML_API 7
+    // Is the game being played with its old graphics? The player can change them at any time, so a view asks each time it is drawn, and draws
+    // itself again when the answer is another one. The menu then looks as the games did: their own letters and boxes. A mod's page follows
+    // without doing anything; what the mod draws itself can do the same with the next two, that work with either graphics. Any thread.
+    int (*classic)(void);
+    // Writes on a view's picture in the game's own letters. Returns how wide the text is, in pixels; frame null: it only says that. 0: it cannot
+    // be written (classic is 0 then too: the game's files are not as expected).
+    int (*write)(const TrmlFrame* frame, const TrmlText* text);
+    // Draws a box as in the game's menus. alpha: 0..255, how little of what is behind it can be seen; the games have 128.
+    int (*box)(const TrmlFrame* frame, const TrmlRect* rect, int32_t kind, int32_t alpha);
 } TrmlHost;
 
 // The colours of the menu in each game, taken from its own title screen and lettering; for what a mod draws itself. 0xRRGGBB.
@@ -166,6 +203,14 @@ static inline const TrmlTheme* trml_theme(uint32_t game) {
         {0xC9A35E, 0xECD29A, 0x7D6740, 0xEFE6D6, 0xEFE6D6, 0xFFF6E2, 0xA39886, 0x6F675B, 0x16130F, 0x0A0907},
         {0x5CBB5C, 0xAFE8AF, 0x35703A, 0xDDF2D6, 0xE0ECDC, 0xF2FFEE, 0x93AB90, 0x64785F, 0x122A16, 0x060F08},
         {0xE59032, 0xFFC27A, 0x8C5A2A, 0xFFD29C, 0xE4EDF5, 0xFFF4E4, 0x9DB2C8, 0x70869D, 0x1D3F63, 0x0A1628}};
+    return &themes[game == TRML_GAME_TR3 ? 2 : game == TRML_GAME_TR2 ? 1 : 0];
+}
+// The same for the menu as it is with the old graphics. title, ink, bright, muted and faint are for TrmlText.colour; the others are 0xRRGGBB.
+static inline const TrmlTheme* trml_classic_theme(uint32_t game) {
+    static const TrmlTheme themes[3] = {
+        {0xDCDCF0, 0xFFFFFF, 0x606070, TRML_OWN + 115, TRML_OWN + 100, TRML_OWN + 120, TRML_OWN + 76, TRML_OWN + 48, 0x000040, 0x000000},
+        {0xFFD060, 0xFFE8A0, 0x806830, TRML_OWN + 120, TRML_OWN + 115, TRML_OWN + 130, TRML_OWN + 96, TRML_OWN + 58, 0x006000, 0x002000},
+        {0xF0A040, 0xFFCC88, 0x8C5A2A, TRML_OWN + 106, TRML_OWN + 90, TRML_OWN + 106, TRML_OWN + 70, TRML_OWN + 46, 0x1C4C80, 0x081428}};
     return &themes[game == TRML_GAME_TR3 ? 2 : game == TRML_GAME_TR2 ? 1 : 0];
 }
 

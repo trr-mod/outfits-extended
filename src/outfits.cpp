@@ -1,85 +1,127 @@
 // Outfits: more clothes for Lara. The ones in the folders of mods\outfits stand beside those of the game, in the loader's menu;
 // none of the game's files or outfits is replaced. They are also in the game's own lists of outfits, after the last of its own.
+// In the loader's menu and with the keys she can also have those of the game that the player does not have yet.
 // packs.cpp finds them, wear.cpp puts them on her, menus.cpp adds to the game's lists, files.cpp gives the game their files, saves.cpp
 // knows which one goes with which saved game.
 #include <windows.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 #include "../sdk/trml.hpp"
+#include "games.h"
 #include "menus.h"
 #include "packs.h"
 #include "saves.h"
 #include "wear.h"
 
-TRML_MOD("outfits", "Outfits", "0.4", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("outfits", "Outfits", "0.5", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 namespace fs = std::filesystem;
 
-static packs::Library g_library;
-// Which outfit it is, by the names of its folder and file: numbers change; if she wears it; which of the game's the player chose. The last
-// two are for when she always has the same; else the saved games say what she wears.
+// The names of the game's own, from its number 1 on. Those of the challenges have three ranks each.
+constexpr const char* STOCK[] = {
+    "Classic 1", "Training 1", "Classic 2", "Training 2", "Wetsuit", "Bomber", "Bathrobe", "Training 3", "Nevada", "Pacific", "Catsuit",
+    "Antarctica", "Bloody Classic", "Vegas",
+    "Paragon of Peace (Bronze)", "Paragon of Peace (Silver)", "Paragon of Peace (Gold)",
+    "Established Explorer (Bronze)", "Established Explorer (Silver)", "Established Explorer (Gold)",
+    "Atlantean Bio-Armour (Bronze)", "Atlantean Bio-Armour (Silver)", "Atlantean Bio-Armour (Gold)",
+    "Master Mobster (Bronze)", "Master Mobster (Silver)", "Master Mobster (Gold)",
+    "Ahab Approved (Bronze)", "Ahab Approved (Silver)", "Ahab Approved (Gold)",
+    "Dragon Warrior (Bronze)", "Dragon Warrior (Silver)", "Dragon Warrior (Gold)",
+    "Speed Demon (Bronze)", "Speed Demon (Silver)", "Speed Demon (Gold)",
+    "Flying High (Bronze)", "Flying High (Silver)", "Flying High (Gold)",
+    "Honorary Damned (Bronze)", "Honorary Damned (Silver)", "Honorary Damned (Gold)",
+    "Cooler than Cool (Bronze)", "Cooler than Cool (Silver)", "Cooler than Cool (Gold)"};
+constexpr int OWN = tomb::OUTFITS - 1;
+static_assert(std::size(STOCK) == OWN);
+
+static packs::Library g_library;         // (the game's own after those of the packs)
+// What the player chose: the last one of the packs, by the names of its folder and file as numbers change; if it is that one; the number of
+// the game's (saves::own). The last two are for when she always has the same; else the saved games say what she wears.
 static fs::path g_memo;
-static trml::Value g_on, g_outfit, g_always, g_found;
+static trml::Value g_modded, g_outfit, g_always;
 static int g_chosen = 0;
+static std::string g_gone;              // the last one of the packs, while there are none
 static bool g_wears = false;             // (not what is only for photo mode)
 
 static void remember() {
-    if (g_library.outfits.empty()) return;           // (the folders may be back the next time)
-    std::ofstream(g_memo, std::ios::binary | std::ios::trunc)
-        << g_library.outfits[static_cast<size_t>(g_chosen)].key << (g_wears ? "\non\n" : "\noff\n") << saves::own() << '\n';
+    std::ofstream f(g_memo, std::ios::binary | std::ios::trunc);
+    f << (g_library.modded ? g_library.outfits[static_cast<size_t>(g_chosen)].key : g_gone) << (g_wears ? "\non\n" : "\noff\n") << saves::own() << '\n';
 }
-static void choose(int outfit) {
-    g_chosen = outfit;
-    menus::choose(outfit);
+
+// ---- the list in the loader's menu, which the keys go through too: all of the game's, then those of the packs ----
+
+static int g_shown = 0;                  // where it is
+static int listed() { return OWN + (g_modded ? g_library.modded : 0); }
+static int now() {                       // where it should be
+    if (const int n = saves::picked()) return n - 1;
+    if (!wear::is_on()) return std::clamp(saves::game_outfit(), 1, OWN) - 1;
+    const int n = g_library.outfits[static_cast<size_t>(wear::chosen())].game;
+    return n ? n - 1 : OWN + wear::chosen();
 }
-static void put_on(bool on) {
-    g_wears = on;
-    menus::set(on);
-    saves::chosen_in_menu();
+static void show() {
+    if (const int i = now(); i != g_shown) g_outfit.set(g_shown = i);
+}
+static void choose(int i) {              // the player did, there
+    g_wears = i >= OWN;
+    if (g_wears) {
+        g_chosen = i - OWN;
+        saves::chosen_in_menu();
+        menus::choose(g_chosen);
+    } else {
+        saves::pick(i + 1);
+        menus::pick(i + 1);
+    }
+    menus::set(g_wears);
     remember();
+    show();
 }
+static void step(int by) { choose((now() + by + listed()) % listed()); }
+
 static void chosen_in_game(int outfit, bool on, bool lasting) {
-    g_chosen = outfit;
-    g_outfit.set(outfit);
-    g_on.set(on);
-    if (!lasting) return;
-    g_wears = on;
-    saves::chosen_in_list();
-    remember();
+    if (lasting) {
+        g_wears = on;
+        if (on) g_chosen = outfit;
+        saves::chosen_in_list();
+        remember();
+    }
+    show();
 }
 // Not the player's choice, but that of the saved game just loaded; or she has the game's outfit again in a new one.
 static void chosen_by_game(int outfit, bool on) {
-    g_wears = on;
-    if (on) {
-        choose(outfit);
-        g_outfit.set(outfit);
+    const bool modded = on && outfit < g_library.modded;
+    if (modded && !g_modded) {
+        trml::log("the modded outfits are off: she has the game's");
+        on = false;
     }
+    g_wears = modded && on;
+    if (g_wears) g_chosen = outfit;
+    if (on) menus::choose(outfit);
     menus::set(on);
-    g_on.set(on);
+    show();
 }
 
-// The keys: the game's outfit, then ours from the first to the last, then the game's again; or the other way round.
-static void step(bool back) {
-    const int last = static_cast<int>(g_library.outfits.size()) - 1;
-    if (last < 0) return;
-    const bool was_on(g_on), on = !was_on || g_chosen != (back ? 0 : last);
-    if (back) choose(!was_on ? last : on ? g_chosen - 1 : 0);
-    else if (was_on) choose(on ? g_chosen + 1 : 0);  // (from the game's, the one chosen in the menu)
-    g_outfit.set(g_chosen);
-    g_on.set(on);
-    put_on(on);
-}
+constexpr const char* ABOUT = "More outfits for Lara, beside the game's own";
 
+// Under the page's title: how many there are, and what is wrong with the one she is to wear or with the files, if anything is.
 static void say_state() {
-    static int shown = -1;
+    static int shown = -1, of = -1;
+    static std::string language;                     // of the text there: none yet
     const wear::Result r = wear::result();
-    if (shown == r) return;
+    if (shown == r && of == wear::chosen() && language == trml::language()) return;
     shown = r;
-    char b[128];
-    snprintf(b, sizeof b, "%d", static_cast<int>(g_library.outfits.size()));
-    g_found.text(r == wear::NO_ROOM ? "No room left in this level" : r == wear::BAD_FILE ? "Its file cannot be used" : b);
+    of = wear::chosen();
+    language = trml::language();
+    std::string text = std::string(trml::tr(ABOUT)) + "\n" + trml::tr("Outfits found:") + " " + std::to_string(g_library.modded);
+    if (r == wear::NO_ROOM || r == wear::BAD_FILE) {
+        const char* why = r == wear::NO_ROOM ? "No room left in this level" : "Its file cannot be used";
+        text += std::string("\n") + trml::tr(g_library.outfits[static_cast<size_t>(of)].label.c_str()) + ": " + trml::tr(why);
+    }
+    if (!g_library.notes.empty()) text += std::string("\n") + trml::tr("loader.log says which files were left out, and why.");
+    trml::page_desc(text.c_str());
 }
 
 static void on_tick(int phase) {
@@ -87,6 +129,7 @@ static void on_tick(int phase) {
     menus::tick();
     saves::tick();
     wear::tick();
+    show();
     say_state();
 }
 
@@ -107,8 +150,10 @@ bool mod_init(trml::Mod& mod) {
         return false;
     }
     for (const auto& n : g_library.notes) trml::log("note: %s", n.c_str());
-    trml::log("%d outfits in %d folders, %d textures", static_cast<int>(g_library.outfits.size()), static_cast<int>(g_library.packs.size()),
+    trml::log("%d outfits in %d folders, %d textures", g_library.modded, static_cast<int>(g_library.packs.size()),
               static_cast<int>(g_library.textures.size()));
+
+    for (int n = 1; n <= OWN; ++n) g_library.outfits.push_back({-1, {}, "game:" + std::to_string(n), STOCK[n - 1], n});  // (no folder has a ':')
 
     g_memo = mine / L"worn.txt";
     std::string key, on, own;
@@ -119,69 +164,76 @@ bool mod_init(trml::Mod& mod) {
             while (!s->empty() && static_cast<unsigned char>(s->back()) <= ' ') s->pop_back();
         }
     }
-    const int count = static_cast<int>(g_library.outfits.size());
-    if (const int last = g_library.find(key); last >= 0) {
+    const int count = g_library.modded;
+    if (const int last = g_library.find(key); last >= 0 && last < count) {
         g_chosen = last;
         g_wears = on != "off";           // (version 0.1 wrote only the outfit, when she wore it)
-    }
-    saves::own(atoi(own.c_str()));
+    } else if (!count) g_gone = key;     // (the folders may be back the next time)
+    const int own_number = atoi(own.c_str());
+    saves::own(own_number > 0 && own_number <= OWN ? own_number : 0);
 
-    mod.page("Outfits", "More outfits for Lara, beside the game's own");
-    g_on = mod.toggle("on", "Wear the modded outfit", g_wears, {.desc = "Lara wears the outfit chosen below. The game's own list of outfits and "
-                      "photo mode have them all, after the last of theirs.", .session = true, .changed = [](double v) { put_on(v != 0); }});
-    std::vector<const char*> names;
-    for (const auto& o : g_library.outfits) names.push_back(o.label.c_str());
-    if (!count) names.push_back("-");
+    mod.page("Outfits", ABOUT);
+    g_modded = mod.toggle("modded", "Modded outfits", true,
+                          {.desc = "On: the outfits in mods\\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, "
+                                   "after the game's own. Off: only the game's own.",
+                           .changed = [](double v) {
+                               menus::offer(v != 0);
+                               if (v == 0 && g_library.outfits[static_cast<size_t>(wear::chosen())].game == 0) {
+                                   g_wears = false;
+                                   menus::set(false);
+                                   remember();
+                               }
+                               show();
+                           }});
+    if (!count) g_modded.enable(false);
+    std::vector<const char*> names(std::begin(STOCK), std::end(STOCK));
+    for (int i = 0; i < count; ++i) names.push_back(g_library.outfits[static_cast<size_t>(i)].label.c_str());
     TrmlRow r = {};
     r.size = sizeof r;
     r.kind = TRML_CHOICE;
     r.flags = TRML_SESSION;              // (the loader would keep its number)
     r.id = "outfit";
     r.label = "Outfit";
-    r.desc = "Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\\outfits and are listed when the game starts.";
+    r.desc = "What she wears: any of the game's outfits, also those you do not have yet, or a modded one. They are seen with the remastered graphics. "
+             "New ones go in the folder mods\\outfits and are listed when the game starts.";
     r.options = names.data();
     r.option_count = static_cast<int32_t>(names.size());
     r.on_change = [](void*, const char*, double v) {
-        if (g_library.outfits.empty()) return;
-        choose(static_cast<int>(v));
-        saves::chosen_in_menu();
-        remember();
+        const int from = g_shown, last = listed() - 1;
+        g_shown = static_cast<int>(v);
+        choose(g_shown <= last ? g_shown : from == last ? 0 : last);     // (the modded ones are off: past the last there is the first)
     };
     if (!trml::detail::host->row(trml::detail::self, &r)) return false;
     g_outfit = trml::Value("outfit");
-    g_outfit.set(g_chosen);
     g_always = mod.toggle("always", "Always the same outfit", false,
                           {.desc = "On: she wears the outfit you chose whatever saved game is loaded. Off: each saved game has its own, the one she wore when it was saved.",
                            .changed = [](double v) {
-                               if (g_library.outfits.empty()) return;
                                if (v != 0) saves::own_now();
                                saves::always(v != 0);
                                remember();
                            }});
-    if (!count) for (const auto& row : {g_on, g_outfit, g_always}) row.enable(false);
     static trml::Value hands;
     hands = mod.choice("hands", "Hands", {"As in the game", "With gloves", "Bare"}, 0,
-                       {.desc = "Gloves or not with these outfits. As in the game: like the outfit she would have on.",
+                       {.desc = "Gloves or not with the modded outfits. As in the game: like the outfit she would have on.",
                         .changed = [](double v) { wear::hands(static_cast<int>(v)); }});
-    mod.key("next", "Next outfit", 0, {.desc = "Changes her outfit while playing.", .pressed = [] { step(false); }});
-    mod.key("previous", "Previous outfit", 0, {.desc = "Changes her outfit while playing.", .pressed = [] { step(true); }});
-    g_found = mod.info("found", "Outfits found", "0", {.desc = "loader.log says which files were left out, and why."});
+    mod.key("next", "Next outfit", 0, {.desc = "Changes her outfit while playing, through the whole list and round again.", .pressed = [] { step(1); }});
+    mod.key("previous", "Previous outfit", 0, {.desc = "Changes her outfit while playing, through the whole list and round again.", .pressed = [] { step(-1); }});
     say_state();
     wear::hands(hands.index());
     mod.on_tick(on_tick);
     if (!wear::install(mod, &g_library)) return false;
-    if (!count) return true;
     const bool tied = saves::install(mod, &g_library, mine / L"saves.txt", chosen_by_game);
     if (!tied) trml::log("another mod has already changed how games are saved: the outfit is always the same");
     g_always.enable(tied);
     const bool always = !tied || g_always;
     saves::always(always);
-    g_wears = g_wears && always;         // (else what she wears is said by the game that is loaded)
-    g_on.set(g_wears);
-    choose(g_chosen);
-    wear::put_on(g_wears);
+    g_wears = g_wears && always && g_modded;         // (else what she wears is said by the game that is loaded)
     std::vector<std::string> labels;
-    for (const auto& o : g_library.outfits) labels.push_back(o.label);
+    for (int i = 0; i < count; ++i) labels.push_back(g_library.outfits[static_cast<size_t>(i)].label);
+    menus::offer(bool(g_modded));
     if (!menus::install(mod, labels, chosen_in_game)) trml::log("the game's own lists of outfits are not as expected: the modded ones are only in this menu");
+    menus::choose(g_chosen);
+    menus::set(g_wears);
+    show();
     return true;
 }

@@ -24,6 +24,7 @@ Fn g_store = nullptr, g_load = nullptr;
 // Only on the game's thread.
 bool g_always = false;
 int g_own = 0;
+int g_pick = 0;
 int g_under = 0;                         // what the game has under ours; 0 = still to be put there
 int g_before = 0;                        // what it had there before that, for when ours is taken off; 0 = the level's
 using Id = std::pair<int, int>;          // the save's number, the level's clock in it (a number can come back once its save is gone)
@@ -47,16 +48,33 @@ bool allowed(int n) {
     return n == level_outfit() || field<int32_t>(of_this_game(tomb::IFACE_PLUS)) != 0;
 }
 
+// One of the game's that the player chose here. If the game lets her have it, it puts it on her and saves it; else it is worn like ours.
+void wear_own(int n) {
+    if (allowed(n) && wear::ready(n)) {
+        g_under = g_before = 0;
+        if (wear::is_on()) g_changed(0, false);
+        put(n);
+    } else g_changed(g_lib->of_game(n), true);
+}
+
 // The game forgets the outfit the player chose, which is number 0 then, as another game begins or a level where she has another one
 // of her own; else it goes on from level to level. Ours does the same.
 void follow() {
     const int level = level_outfit();
     if (field<int32_t>(tomb::IFACE_PHOTO) || level < 1 || level >= tomb::OUTFITS) return;
-    if (!wear::is_on()) {
-        const int to = g_always && g_own ? g_own : g_under ? g_before : 0;
+    if (const int n = std::exchange(g_pick, 0)) wear_own(n);
+    else if (!wear::is_on()) {
+        const int before = g_under ? g_before : 0;
         g_under = g_before = 0;
-        if (to && preferred() != to && allowed(to)) put(to);
-        return;
+        if (g_always && g_own) {
+            if (preferred() != g_own) wear_own(g_own);
+        } else if (before && preferred() != before && allowed(before)) put(before);
+    }
+    if (!wear::is_on()) return;
+    // A save or a level begins with one of the game's over hers, and the player has it now.
+    if (const int n = g_lib->outfits[static_cast<size_t>(wear::chosen())].game; n && !g_under && allowed(n)) {
+        wear_own(n);
+        if (!wear::is_on()) return;
     }
     if (g_under && preferred() != g_under) {
         g_before = 0;
@@ -117,6 +135,7 @@ int64_t store(int64_t what, int64_t b, int64_t c, int64_t d) {
 void loaded() {
     g_under = g_before = 0;
     if (g_always) return;
+    g_pick = 0;
     const int number = mem<int32_t>(g_game->save_data + tomb::SAVE_NUMBER);
     const auto it = g_kept.find({number, mem<int32_t>(g_game->level_timer)});
     const int which = it == g_kept.end() ? -1 : g_lib->find(it->second);
@@ -169,16 +188,29 @@ void tick() { if (g_game && trml::in_level()) follow(); }      // (not in the de
 int own() { return g_own; }
 void own(int outfit) { g_own = outfit; }
 void own_now() {
-    const int now = wear::is_on() ? g_before : trml::in_level() ? outfit() : 0;
+    if (g_pick) return;                  // (it is that one already)
+    const int over = wear::is_on() ? g_lib->outfits[static_cast<size_t>(wear::chosen())].game : 0;
+    const int now = over ? over : wear::is_on() ? g_before : trml::in_level() ? outfit() : 0;
     g_own = now == level_outfit() ? 0 : now;
 }
 void chosen_in_list() {
+    g_pick = 0;
     if (wear::is_on()) return;
     g_under = g_before = 0;
-    own_now();
+    g_own = outfit();
 }
 void chosen_in_menu() {                  // on the title screen it is for the game that begins next
+    g_pick = 0;
     if (!trml::in_level()) g_under = g_before = 0;
+}
+void pick(int number) {
+    chosen_in_menu();
+    g_pick = g_own = number;
+}
+int picked() { return g_pick; }
+int game_outfit() {
+    if (!g_game || !mem<uint8_t*>(g_game->iface)) return g_own;
+    return g_always && g_own && !trml::in_level() ? g_own : outfit();
 }
 
 }  // namespace saves

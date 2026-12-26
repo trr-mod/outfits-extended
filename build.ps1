@@ -40,9 +40,11 @@ foreach ($n in $supported.Keys | Sort-Object) {
         Where-Object { (Get-FileHash $_ -Algorithm SHA256).Hash.StartsWith($supported[$n]) } | Select-Object -First 1
     if ($dll) { Copy-Item $dll "$scratch\original$n.dll" }
     if ($dll) {
-        $a = @("$n", "..\original$n.dll", "`"$((Resolve-Path $Game).Path)`"")
-        if ($Packs) { $a += "`"$((Resolve-Path $Packs).Path)`"" }
-        $runs += , @("outfits-$n-real", 'outfits', $a)
+        foreach ($part in 'menus', 'models', 'alone') {
+            $a = @("$n", "..\original$n.dll", "`"$((Resolve-Path $Game).Path)`"", $part)
+            if ($Packs) { $a += "`"$((Resolve-Path $Packs).Path)`"" }
+            $runs += , @("outfits-$n-$part", 'outfits', $a)
+        }
     } else { Skip "the outfits on the game's own code, Tomb Raider $n (no supported tomb$n.dll in $Game\$n)" }
     if ($dll -and (Test-Path "$Loader\$n\trml.dll")) {
         $runs += , @("loaded-$n", 'loaded', @("$n", "`"$((Resolve-Path $Loader).Path)`"", "`"$PSScriptRoot\dist\$n\mods\outfits.dll`"", "..\original$n.dll"))

@@ -18,6 +18,7 @@ uint8_t* g_base = nullptr;
 const packs::Library* g_lib = nullptr;
 void (*g_load_slot)(Slot*) = nullptr;
 int64_t (*g_draw_lara)(void*) = nullptr;
+int64_t (*g_hair)(int64_t, int64_t, int64_t, int64_t) = nullptr;
 
 std::atomic<int> g_chosen{-1}, g_hands{AS_GAME};
 std::atomic<bool> g_on{false};
@@ -35,6 +36,7 @@ std::vector<Part> g_parts;               // the models of hers that this level h
 
 template <class T> T& mem(uint32_t rva) { return *reinterpret_cast<T*>(g_base + rva); }
 uint8_t* iface() { return mem<uint8_t*>(g_game->iface); }
+Slot* slots() { return &mem<Slot>(g_game->outfits); }
 template <class T> T& field(uint32_t at) { return *reinterpret_cast<T*>(iface() + at); }
 int game_now() { return field<int (*)()>(tomb::IFACE_GET_GAME)(); }
 void set_game(int n) { field<void (*)(int)>(tomb::IFACE_SET_GAME)(n); }
@@ -171,9 +173,47 @@ Result load_file(Slot* s, const packs::fs::path& file, const packs::Pack& pack) 
     return s->mesh ? WORN : BAD_FILE;
 }
 
+// Is the model of one of the game's there, and its textures?
+bool has(int number) {
+    return slots()[number].mesh && (number < tomb::FIRST_DLC || mem<int32_t>(g_game->dlc_loaded) == number);
+}
+// One of the game's own, in its slot and with the function that puts it on: that does nothing any more when the game calls it.
+Result load_game(int number) {
+    if (has(number)) return WORN;
+    Slot& s = slots()[number];
+    if (!s.name) return BAD_FILE;
+    if (number < tomb::FIRST_DLC) {                          // its textures go into the level's list; those of a challenge have their own
+        std::vector<uint8_t> model = packs::read(g_lib->items / (std::string(s.name) + ".TRM"));
+        std::vector<uint16_t> ids;
+        if (const char* why = packs::prepare(model, {}, &ids)) {
+            trml::log("%s: %s", s.name, why);
+            return BAD_FILE;
+        }
+        const uint16_t* list = &mem<uint16_t>(g_game->tex_ids);
+        const int count = mem<uint16_t>(g_game->tex_count);
+        const std::set<uint16_t> all(ids.begin(), ids.end());
+        const auto more = std::count_if(all.begin(), all.end(), [&](uint16_t id) { return std::find(list, list + count, id) == list + count; });
+        if (count + more > tomb::MAX_TEXTURES) {
+            trml::log("%s: no room for its textures, the level has %d", s.name, count);
+            return NO_ROOM;
+        }
+    } else for (int i = tomb::FIRST_DLC; i < tomb::OUTFITS; ++i)
+        if (slots()[i].mesh) take_off(slots()[i]);           // without its textures it is of no use
+    OwnMemory memory(&s);
+    if (!memory) return BAD_FILE;
+    int32_t& outfit = field<int32_t>(tomb::IFACE_OUTFIT);
+    const int32_t had = outfit;
+    outfit = number;
+    g_busy = true;
+    reinterpret_cast<void (*)()>(g_base + g_game->set_outfit)();
+    g_busy = false;
+    outfit = had;
+    return s.mesh ? WORN : BAD_FILE;
+}
+
 const packs::Outfit* worn() { return g_worn < 0 ? nullptr : &g_lib->outfits[static_cast<size_t>(g_worn)]; }
 const packs::fs::path* part_of(int outfit, const char* name) {
-    if (outfit < 0) return nullptr;
+    if (outfit < 0 || g_lib->outfits[static_cast<size_t>(outfit)].game) return nullptr;
     const auto& parts = g_lib->packs[static_cast<size_t>(g_lib->outfits[static_cast<size_t>(outfit)].pack)].parts;
     const auto it = parts.find(name);
     return it == parts.end() ? nullptr : &it->second;
@@ -184,18 +224,22 @@ void load_mine() {
     take_off(g_mine);
     g_mine = {};
     if (const packs::Outfit* o = worn()) {
-        const Result r = load_file(&g_mine, o->file, pack_of(*o));
+        const Result r = o->game ? load_game(o->game) : load_file(&g_mine, o->file, pack_of(*o));
         g_result = r;
         trml::log("%s: %s", o->label.c_str(), r == WORN ? "worn" : "not worn");
     } else g_result = NOTHING;
+}
+
+void forget() {                          // what went the time before last
+    give_back(g_gone_before);
+    g_gone_before.swap(g_gone);
 }
 
 // Another outfit in the middle of a level.
 void change(int to) {
     const int from = g_worn;
     g_worn = to;
-    give_back(g_gone_before);
-    g_gone_before.swap(g_gone);
+    forget();
     // What it needs, before any is loaded: only what is not needed gives its place.
     g_needed.clear();
     auto need = [&](const packs::fs::path& file) {
@@ -203,7 +247,7 @@ void change(int to) {
         std::vector<uint16_t> ids;
         if (!packs::prepare(b, pack_of(*worn()).textures, &ids)) g_needed.insert(ids.begin(), ids.end());
     };
-    if (worn()) {
+    if (worn() && !worn()->game) {
         need(worn()->file);
         for (const Part& p : g_parts)
             if (const auto* f = part_of(to, p.name)) need(*f);
@@ -245,6 +289,7 @@ void load_slot(Slot* s) {
         g_needed.clear();
         g_level_loading = true;
         g_worn = wanted();
+        if (worn() && worn()->game) g_worn = -1;     // at the first tick: the game's function for it is not for now
         load_mine();
     }
     if (s->name && packs::is_part(s->name)) {
@@ -264,14 +309,37 @@ int stand_in(int outfit) {
     return bare ? tomb::VEGAS : tomb::CLASSIC;
 }
 
+// The outfit of the game's that she wears over the one it knows of; 0 = none. For the game she has it only while it draws her.
+int over() { return worn() && worn()->game && g_result == WORN && has(worn()->game) ? worn()->game : 0; }
+class As {
+public:
+    explicit As(int number) : outfit_(field<int32_t>(tomb::IFACE_OUTFIT)), had_(outfit_) { if (number) outfit_ = number; }
+    ~As() { outfit_ = had_; }
+    As(const As&) = delete;
+    As& operator=(const As&) = delete;
+
+private:
+    int32_t& outfit_;
+    int32_t had_;
+};
+
+int64_t hair(int64_t a, int64_t b, int64_t c, int64_t d) {
+    const As as(over());
+    return g_hair(a, b, c, d);
+}
+
 int64_t draw_lara(void* item) {
+    if (const int number = over()) {
+        const As as(number);
+        return g_draw_lara(item);
+    }
     if (!g_mine.mesh) return g_draw_lara(item);
     int32_t& outfit = field<int32_t>(tomb::IFACE_OUTFIT);
     const int32_t game_outfit = outfit;
-    Slot& slot = (&mem<Slot>(g_game->outfits))[stand_in(game_outfit)];
+    Slot& slot = slots()[stand_in(game_outfit)];
     const Slot game_slot = slot;
     slot = g_mine;
-    outfit = static_cast<int32_t>(&slot - &mem<Slot>(g_game->outfits));
+    outfit = static_cast<int32_t>(&slot - slots());
     const int64_t r = g_draw_lara(item);
     outfit = game_outfit;
     slot = game_slot;
@@ -292,7 +360,9 @@ bool install(trml::Mod& mod, const packs::Library* library) {
         return false;
     }
     if (!mod.hook(g_game->load_slot, LOAD_SLOT_BYTES, load_slot, &g_load_slot) ||
-        !mod.hook(g_game->draw_lara, DRAW_LARA_BYTES, draw_lara, &g_draw_lara)) {
+        !mod.hook(g_game->draw_lara, DRAW_LARA_BYTES, draw_lara, &g_draw_lara) ||
+        !(g_game->number == 1 ? mod.hook(g_game->hair, {0x40, 0x55, 0x53, 0x41, 0x54}, hair, &g_hair)
+                              : mod.hook(g_game->hair, {0x40, 0x53, 0x55, 0x41, 0x55}, hair, &g_hair))) {
         trml::log("another mod has already changed how Lara is loaded or drawn");
         return false;
     }
@@ -304,6 +374,11 @@ void put_on(bool on) { g_on = on; }
 bool is_on() { return g_on; }
 void hands(int kind) { g_hands = kind; }
 Result result() { return g_result; }
+bool ready(int number) {
+    if (has(number)) return true;
+    forget();
+    return load_game(number) == WORN;
+}
 void tick() {
     g_level_loading = false;
     settle();

@@ -56,13 +56,35 @@ inline void log(const char* fmt, ...) {
 inline void show(const char* screen, bool on = true) { detail::host->show(detail::self, screen, on); }
 inline bool in_level() { return detail::host->in_level() != 0; }
 inline uint32_t game() { return detail::host->game(); }          // the one that runs: TRML_GAME_TR1...
-inline const TrmlTheme& theme() { return *trml_theme(game()); }     // the menu's colours in it
+inline bool classic() { return detail::host->classic() != 0; }    // with its old graphics (see trml.h); it can change at any time
+inline const TrmlTheme& theme() { return *trml_theme(game()); }     // the menu's colours in it, and those it has with the old graphics
+inline const TrmlTheme& classic_theme() { return *trml_classic_theme(game()); }
 inline uint8_t* game_base() { return detail::host->game_base(); }
 
 // The language now ("en", "it"...), and an English text of the mod in it, from its lang\*.txt (see trml.h). Only for what a
 // view draws, and for texts put together from pieces: the texts of the rows are given in English, the loader does the rest.
 inline const char* language() { return detail::host->language(); }
 inline const char* tr(const char* english) { return detail::host->text(detail::self, english); }
+
+// In the game's own letters, on what a view draws (TrmlHost.write, .box). Both return how wide the text is, 0 = it cannot be written.
+struct Style {
+    int digit;                          // how tall a digit is, in pixels
+    uint32_t colour = TRML_OWN + 100;   // one of classic_theme()
+    int align = TRML_LEFT;
+    int edge = 0;                       // of shade around it
+};
+inline int write(const TrmlFrame& f, const char* text, int x, int y, const Style& s) {   // y: the middle of its digits
+    const TrmlText t = {sizeof(TrmlText), text, x, y, s.digit, s.align, s.colour, s.edge};
+    return detail::host->write(&f, &t);
+}
+inline int written_width(const char* text, int digit) {
+    const TrmlText t = {sizeof(TrmlText), text, 0, 0, digit, TRML_LEFT, TRML_OWN + 100, 0};
+    return detail::host->write(nullptr, &t);
+}
+inline void box(const TrmlFrame& f, const TrmlRect& r, int kind = TRML_PANEL, int alpha = 200) { detail::host->box(&f, &r, kind, alpha); }
+
+// Another text for the page, under its title (the first one is Mod::page's): put together from pieces, as said in trml.h.
+inline void page_desc(const char* t) { detail::host->set_desc(detail::self, "", t); }
 
 // A row's value; reads what the player has set.
 class Value {
@@ -74,6 +96,7 @@ public:
     explicit operator bool() const { return get() != 0.0; }
     void set(double v) const { detail::host->set(detail::self, id_.c_str(), v); }
     void text(const char* t) const { detail::host->set_text(detail::self, id_.c_str(), t); }
+    void desc(const char* t) const { detail::host->set_desc(detail::self, id_.c_str(), t); }
     std::string shown() const {         // as the menu shows it: "F11", "50%"
         char b[128] = "";
         if (!id_.empty()) detail::host->value_text(detail::self, id_.c_str(), b, sizeof b);
@@ -138,6 +161,16 @@ public:
         r.unit = text;
         return add(r);
     }
+    // A row that opens a page of its own, with the rows that `rows` adds; Esc goes back. o.desc is also the text under its title.
+    template <class F> Value subpage(const char* id, const char* label, const char* title, const Opt& o, F&& rows) {
+        TrmlRow r = base(TRML_PAGE, id, label, 0, o);
+        r.unit = title;
+        const Value v = add(r);
+        on_page_ = TRML_ON_PAGE;
+        rows();
+        on_page_ = 0;
+        return v;
+    }
     // Views: their functions run on the loader's drawing thread, not on the game's (see trml.h).
     void screen(const char* id, const Screen& s) {
         detail::screens.push_back(s);
@@ -174,11 +207,12 @@ public:
     }
 
 private:
-    static TrmlRow base(int kind, const char* id, const char* label, double def, const Opt& o) {
+    uint32_t on_page_ = 0;              // inside subpage
+    TrmlRow base(int kind, const char* id, const char* label, double def, const Opt& o) const {
         TrmlRow r = {};
         r.size = sizeof r;
         r.kind = kind;
-        r.flags = o.session ? TRML_SESSION : 0;
+        r.flags = (o.session ? TRML_SESSION : 0) | on_page_;
         r.id = id;
         r.label = label;
         r.desc = o.desc;

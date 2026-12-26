@@ -304,6 +304,8 @@ Library scan(const std::vector<fs::path>& folders, int game, const fs::path& ite
     for (const Outfit& o : lib.outfits) ++names[o.label];
     for (Outfit& o : lib.outfits)
         if (names[o.label] > 1) o.label += " (" + utf8(lib.packs[static_cast<size_t>(o.pack)].name) + ")";
+    lib.modded = static_cast<int>(lib.outfits.size());
+    lib.items = items;
     return lib;
 }
 

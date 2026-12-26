@@ -1,10 +1,14 @@
 # Outfits
 
-Aggiunge vestiti a Lara senza sostituire quelli del gioco: ogni pacchetto di vestiti sta in una cartella sua, con il nome che
-vuoi. I vestiti aggiunti sono negli elenchi del gioco, anche in modalità foto, dopo i suoi, e si vedono solo quando ne scegli uno.
+Cambia il vestito di Lara quando vuoi. Puoi farle indossare:
+
+- **tutti i vestiti del gioco**, anche quelli che non hai ancora sbloccato: per questo non serve aggiungere niente;
+- **vestiti nuovi**, senza sostituire quelli del gioco: ogni pacchetto sta in una cartella sua, con il nome che vuoi, e i suoi vestiti
+  sono anche negli elenchi del gioco e della modalità foto, dopo quelli originali.
+
 È una mod per TR Mod Loader e **Tomb Raider I-III Remastered**.
 
-Versione 0.4.
+Versione 0.5.
 
 ## Giochi
 
@@ -18,7 +22,7 @@ Versione 0.4.
 
 Scarica lo zip dell'ultima versione dalle [Release](../../releases/latest) ed estrailo in una cartella qualsiasi, non in quella del gioco.
 
-Serve prima **TR Mod Loader 0.9.0 o successivo** (repository `tr-mod-loader`). Poi, a gioco chiuso:
+Serve prima **TR Mod Loader 0.15.0 o successivo** (repository `tr-mod-loader`). Poi, a gioco chiuso:
 
 1. copia il contenuto di `dist\1` nella cartella `1` del gioco per Tomb Raider I, quello di `dist\2` nella `2` per il II
    e quello di `dist\3` nella `3` per il III: `outfits.dll` finisce in `mods`;
@@ -50,39 +54,49 @@ lì sostituirebbero i file del gioco.
 
 ## Usare
 
-I vestiti aggiunti sono in fondo all'elenco dove il gioco fa cambiare i vestiti e a quello della **modalità foto**, uno dopo l'altro dopo quelli
-delle sfide, con il nome seguito da "(Mod)": dal primo vestito del gioco basta andare indietro per trovare l'ultimo. I nomi lunghi sono
-accorciati nel mezzo. Con gli altri vestiti Lara è quella del gioco. Come per gli altri, quello scelto in modalità foto vale finché non esci.
-
-Si scelgono anche con F11, alla pagina "Vestiti":
+Premi F11 e apri la pagina "Vestiti":
 
 | Voce | |
 |---|---|
-| Indossa il vestito moddato | Lara indossa quello della voce qui sotto, o quello del gioco |
-| Vestito | quale dei vestiti aggiunti; se ne scegli uno negli elenchi del gioco, cambia anche qui |
+| Vestiti delle mod | acceso, i vestiti aggiunti sono negli elenchi e si possono indossare; spento, ci sono solo quelli del gioco |
+| Vestito | quello che Lara indossa: prima i 44 del gioco, poi quelli aggiunti. Se lo cambi negli elenchi del gioco, cambia anche qui |
 | Sempre lo stesso vestito | spento, ogni salvataggio ha il suo vestito; acceso, Lara ha sempre quello che hai scelto (vedi sotto) |
 | Mani | come nel gioco, con i guanti o nude, con i vestiti aggiunti |
-| Vestito successivo | un tasto che passa dal vestito del gioco a quelli aggiunti, uno dopo l'altro, e di nuovo a quello del gioco; all'inizio non ce n'è uno |
-| Vestito precedente | lo stesso nell'altro verso: dal vestito del gioco all'ultimo di quelli aggiunti, poi indietro fino al primo; all'inizio non ce n'è uno |
-| Vestiti trovati | quanti sono, o perché quello scelto non si può indossare |
+| Vestito successivo | un tasto che cambia vestito mentre giochi, lungo tutto l'elenco e poi da capo; all'inizio non ce n'è uno |
+| Vestito precedente | lo stesso nell'altro verso; all'inizio non ce n'è uno |
+
+I due tasti passano per tutti i vestiti: dopo l'ultimo del gioco vengono quelli aggiunti, poi di nuovo il primo. Se "Vestiti delle mod" è
+spento, o non ne hai aggiunti, girano solo tra quelli del gioco. Se lo spegni mentre Lara indossa un vestito aggiunto, torna a quello del gioco.
+
+Sotto il titolo della pagina c'è scritto quanti vestiti sono stati trovati e, se serve, perché quello scelto non si può indossare e se qualche
+file è stato escluso.
+
+### Negli elenchi del gioco
+
+I vestiti aggiunti sono anche in fondo all'elenco dove il gioco fa cambiare i vestiti e a quello della **modalità foto**, dopo quelli
+delle sfide, con il nome seguito da "(Mod)": dal primo vestito del gioco basta andare indietro per trovare l'ultimo. I nomi lunghi sono
+accorciati nel mezzo. Come per gli altri, quello scelto in modalità foto vale finché non esci.
+
+I vestiti che non hai sbloccato lì restano bloccati, come li ha fatti il gioco: per indossarli usa F11 o i tasti. La mod non sblocca niente nel
+gioco: i vestiti e gli obiettivi delle sfide si ottengono come sempre.
 
 ## Vestiti e salvataggi
 
-I vestiti aggiunti seguono la partita come quelli del gioco:
+I vestiti seguono la partita, come fa il gioco con i suoi:
 
 - ogni salvataggio ha il suo: se lo carichi, Lara ha il vestito che indossava quando hai salvato;
 - giocando, il vestito passa da un livello al successivo. Torna quello del gioco quando il livello le dà un altro vestito (per esempio la
-  muta) e quando inizi una partita nuova: il gioco fa lo stesso con i suoi;
-- nel salvataggio del gioco, sotto un vestito aggiunto, c'è quello che il livello le dà: le partite vanno bene anche senza la mod. I vestiti
-  del gioco sono salvati come sempre;
-- i salvataggi fatti prima della versione 0.4 hanno il vestito del gioco: scegline uno e salva di nuovo.
+  muta) e quando inizi una partita nuova;
+- un vestito del gioco che in quella partita puoi avere è salvato dal gioco, come sempre;
+- con un vestito aggiunto, o uno del gioco che non hai ancora sbloccato, nel salvataggio c'è quello che il livello le dà, e la mod ricorda a
+  parte quale indossava: le partite vanno bene anche senza la mod;
+- i salvataggi fatti prima della versione 0.4 hanno il vestito del gioco: scegline un altro e salva di nuovo.
 
 La mod non apre né cambia i salvataggi: quale vestito va con quale salvataggio è scritto, per ogni gioco, in `mods\outfits\saves.txt`.
-Se togli un pacchetto, i salvataggi che lo usavano tornano al vestito del gioco.
+Se togli un pacchetto, o spegni "Vestiti delle mod", i salvataggi che lo usavano hanno il vestito del gioco.
 
-Con **Sempre lo stesso vestito** acceso, quello che scegli resta in tutte le partite e in tutti i salvataggi, anche se è uno del gioco, e
-non viene scritto niente in `saves.txt`. Un vestito del gioco che in quella partita non è disponibile non viene indossato. Se scegli il vestito
-che il livello le dà, ogni partita ha di nuovo il suo.
+Con **Sempre lo stesso vestito** acceso, quello che scegli resta in tutte le partite e in tutti i salvataggi, del gioco o aggiunto che sia, e
+non viene scritto niente in `saves.txt`. Per tornare a un vestito diverso in ogni partita, spegnilo.
 
 L'ultima scelta è ricordata, per ogni gioco, in `mods\outfits\worn.txt`.
 
@@ -90,8 +104,8 @@ L'ultima scelta è ricordata, per ogni gioco, in `mods\outfits\worn.txt`.
 
 - Si vedono solo con la grafica rimasterizzata.
 - Le texture devono essere come quelle del gioco: DDS BC7 di 512 × 512, con almeno 6 mipmap.
-- Un livello può avere al massimo 383 texture. Se per il vestito non c'è posto, Lara tiene quello del gioco e il menu lo dice.
-- I capelli si muovono intorno al corpo del vestito scelto nel gioco: con forme molto diverse possono attraversare quello aggiunto.
+- Un livello può avere al massimo 383 texture. Se per il vestito non c'è posto, Lara tiene quello che il livello le dà e il menu lo dice.
+- Con un vestito aggiunto i capelli si muovono intorno al corpo di quello del gioco che c'è sotto: con forme molto diverse possono attraversarlo.
 
 ## Lingue
 
