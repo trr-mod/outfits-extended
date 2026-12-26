@@ -2,7 +2,7 @@
 Outfits = Στολές
 More outfits for Lara, beside the game's own = Περισσότερες στολές για τη Λάρα, δίπλα σε αυτές του παιχνιδιού
 Wear the modded outfit = Φόρεμα της στολής του mod
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = Η Λάρα φοράει τη στολή που επιλέγεται παρακάτω. Υπάρχει και στη λίστα στολών του παιχνιδιού και στη λειτουργία φωτογραφίας, μετά την τελευταία δική τους.
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = Η Λάρα φοράει τη στολή που επιλέγεται παρακάτω. Υπάρχουν όλες και στη λίστα στολών του παιχνιδιού και στη λειτουργία φωτογραφίας, μετά την τελευταία δική τους.
 Outfit = Στολή
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Ποια είναι η στολή του mod· φαίνεται με τα ανανεωμένα γραφικά. Οι νέες μπαίνουν στον φάκελο mods\outfits και εμφανίζονται στην εκκίνηση του παιχνιδιού.
 As in the game = Όπως στο παιχνίδι

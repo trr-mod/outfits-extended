@@ -2,7 +2,7 @@
 Outfits = Öltözékek
 More outfits for Lara, beside the game's own = További öltözékek Larának a játékéi mellé
 Wear the modded outfit = A modos ruha viselése
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = Lara az alább kiválasztott ruhát viseli. A játék saját ruhalistájában és a fotó módban is ott van, az utolsó saját ruha után.
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = Lara az alább kiválasztott ruhát viseli. A játék saját ruhalistájában és a fotó módban is ott van mindegyik, az utolsó saját ruha után.
 Outfit = Öltözék
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Melyik a modos ruha; a felújított grafikával látható. Az újak a(z) mods\outfits mappába kerülnek, és a játék indításakor jelennek meg.
 As in the game = Mint a játékban

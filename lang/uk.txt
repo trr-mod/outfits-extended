@@ -2,7 +2,7 @@
 Outfits = Костюми
 More outfits for Lara, beside the game's own = Нові костюми для Лари поруч із костюмами гри
 Wear the modded outfit = Одягнути костюм із мода
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = На Ларі костюм, вибраний нижче. Він є і в списку костюмів гри, і у фоторежимі, після останнього з їхніх костюмів.
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = На Ларі костюм, вибраний нижче. Усі вони є і в списку костюмів гри, і у фоторежимі, після останнього з їхніх костюмів.
 Outfit = Костюм
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Який костюм є костюмом із мода; його видно з оновленою графікою. Нові кладуться в папку mods\outfits і з'являються під час запуску гри.
 As in the game = Як у грі

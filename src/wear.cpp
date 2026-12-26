@@ -38,22 +38,34 @@ uint8_t* iface() { return mem<uint8_t*>(g_game->iface); }
 template <class T> T& field(uint32_t at) { return *reinterpret_cast<T*>(iface() + at); }
 int game_now() { return field<int (*)()>(tomb::IFACE_GET_GAME)(); }
 void set_game(int n) { field<void (*)(int)>(tomb::IFACE_SET_GAME)(n); }
-void free_mesh(Slot& s) {
-    if (s.mesh) field<void (*)(void*)>(tomb::IFACE_FREE_MESH)(s.mesh);
-    s.mesh = nullptr;
-}
 
 // ---- memory ----
 
 // The game keeps the smaller parts of a model in memory it only gives back all at once, for a new level, and does not check that
-// there is enough. So what is loaded from here gets memory of its own, for as long as the level.
-std::vector<void*> g_memory, g_memory_before;    // (that of the level before goes one level later: nothing can still use it)
+// there is enough. So what is loaded from here gets memory of its own, until another model takes its place or the level ends.
 constexpr size_t MODEL_MEMORY = 16u << 20;       // more than any file; what is not used is given back at once
+struct Memory { void* at; const Slot* of; };
+std::vector<Memory> g_memory;                    // of the models there are now
+// Those of models that are gone go one change later, and those of the level before one level later: nothing can still use them then.
+std::vector<void*> g_gone, g_gone_before, g_level_before;
+
+void give_back(std::vector<void*>& those) {
+    for (void* p : those) VirtualFree(p, 0, MEM_RELEASE);
+    those.clear();
+}
+void take_off(Slot& s) {
+    if (s.mesh) field<void (*)(void*)>(tomb::IFACE_FREE_MESH)(s.mesh);
+    s.mesh = nullptr;
+    std::erase_if(g_memory, [&](const Memory& m) {
+        if (m.of == &s) g_gone.push_back(m.at);
+        return m.of == &s;
+    });
+}
 
 class OwnMemory {
 public:
-    OwnMemory()
-        : at_(static_cast<uint8_t*>(VirtualAlloc(nullptr, MODEL_MEMORY, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE))),
+    explicit OwnMemory(const Slot* of)
+        : of_(of), at_(static_cast<uint8_t*>(VirtualAlloc(nullptr, MODEL_MEMORY, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE))),
           next_(mem<uint8_t*>(g_game->pool_next)), left_(mem<int32_t>(g_game->pool_left)), used_(mem<int32_t>(g_game->pool_used)) {
         if (!at_) return;
         mem<uint8_t*>(g_game->pool_next) = at_;
@@ -67,13 +79,14 @@ public:
         mem<int32_t>(g_game->pool_used) = used_;
         if (!kept) { VirtualFree(at_, 0, MEM_RELEASE); return; }
         if (kept < MODEL_MEMORY) VirtualFree(at_ + kept, MODEL_MEMORY - kept, MEM_DECOMMIT);
-        g_memory.push_back(at_);
+        g_memory.push_back({at_, of_});
     }
     OwnMemory(const OwnMemory&) = delete;
     OwnMemory& operator=(const OwnMemory&) = delete;
     explicit operator bool() const { return at_ != nullptr; }
 
 private:
+    const Slot* of_;
     uint8_t* at_;
     uint8_t* next_;
     int32_t left_, used_;
@@ -145,7 +158,7 @@ Result load_file(Slot* s, const packs::fs::path& file, const packs::Pack& pack) 
         trml::log("%s: no room for its textures, the level has %d", packs::utf8(file.wstring()).c_str(), mem<uint16_t>(g_game->tex_count));
         return NO_ROOM;
     }
-    OwnMemory memory;
+    OwnMemory memory(s);
     if (!memory) return BAD_FILE;
     const char* name = s->name;
     s->name = files::NAME;
@@ -168,7 +181,7 @@ const packs::fs::path* part_of(int outfit, const char* name) {
 const packs::Pack& pack_of(const packs::Outfit& o) { return g_lib->packs[static_cast<size_t>(o.pack)]; }
 
 void load_mine() {
-    free_mesh(g_mine);
+    take_off(g_mine);
     g_mine = {};
     if (const packs::Outfit* o = worn()) {
         const Result r = load_file(&g_mine, o->file, pack_of(*o));
@@ -181,6 +194,8 @@ void load_mine() {
 void change(int to) {
     const int from = g_worn;
     g_worn = to;
+    give_back(g_gone_before);
+    g_gone_before.swap(g_gone);
     // What it needs, before any is loaded: only what is not needed gives its place.
     g_needed.clear();
     auto need = [&](const packs::fs::path& file) {
@@ -200,10 +215,10 @@ void change(int to) {
         if (p.slot->name != p.name) continue;                // (the game has used it for something else)
         const auto* f = part_of(g_worn, p.name);
         if (!f && !part_of(from, p.name)) continue;
-        free_mesh(*p.slot);
+        take_off(*p.slot);
         if (f && load_file(p.slot, *f, pack_of(*worn())) == WORN) continue;
         // The game's own again. Lara's files are in the first game's folder, but for her heads in the cutscenes.
-        OwnMemory memory;
+        OwnMemory memory(p.slot);
         if (!memory) continue;
         if (strncmp(p.name, "PLAYER_", 7) != 0 && strncmp(p.name, "LARA_", 5) != 0) set_game(0);
         load(p.slot);
@@ -218,8 +233,12 @@ void load_slot(Slot* s) {
     if (g_busy) return g_load_slot(s);
     const bool first = s == &mem<Slot>(g_game->outfits);     // her hair: the first model of hers a level loads
     if (first) {
-        for (void* p : g_memory_before) VirtualFree(p, 0, MEM_RELEASE);
-        g_memory_before = std::move(g_memory);
+        give_back(g_level_before);
+        for (auto* those : {&g_gone, &g_gone_before}) {
+            g_level_before.insert(g_level_before.end(), those->begin(), those->end());
+            those->clear();
+        }
+        for (const Memory& m : g_memory) g_level_before.push_back(m.at);
         g_memory.clear();
         g_parts.clear();
         g_places.clear();

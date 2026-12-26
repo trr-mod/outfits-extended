@@ -2,7 +2,7 @@
 Outfits = Oblečení
 More outfits for Lara, beside the game's own = Další oblečení pro Laru vedle toho ze hry
 Wear the modded outfit = Nosit modovaný oblek
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = Lara nosí oblek vybraný níže. Je také v seznamu obleků ve hře a ve fotorežimu, za posledním z nich.
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = Lara nosí oblek vybraný níže. Všechny jsou také v seznamu obleků ve hře a ve fotorežimu, za posledním z nich.
 Outfit = Oblečení Lary
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Který oblek je ten modovaný; je vidět s remasterovanou grafikou. Nové patří do složky mods\outfits a objeví se po spuštění hry.
 As in the game = Jako ve hře

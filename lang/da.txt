@@ -2,7 +2,7 @@
 Outfits = Dragter
 More outfits for Lara, beside the game's own = Flere dragter til Lara ved siden af spillets egne
 Wear the modded outfit = Bær det moddede outfit
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = Lara bærer det outfit, der er valgt nedenfor. Det er også på spillets egen liste over outfits og i fototilstand, efter det sidste af deres.
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = Lara bærer det outfit, der er valgt nedenfor. De er alle også på spillets egen liste over outfits og i fototilstand, efter det sidste af deres.
 Outfit = Dragt
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Hvilket det moddede outfit er; det ses med den remasterede grafik. Nye lægges i mappen mods\outfits og vises, når spillet starter.
 As in the game = Som i spillet

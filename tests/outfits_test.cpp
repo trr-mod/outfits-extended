@@ -167,6 +167,19 @@ static const Drawn* drawn(const std::string& name) {
     for (const Drawn& d : g_drawn) if (d.name == name) return &d;
     return nullptr;
 }
+static int models_memory() {                         // how many blocks the mod has taken for models: 16 MB of addresses each
+    int n = 0;
+    size_t size = 0;
+    void* of = nullptr;
+    MEMORY_BASIC_INFORMATION m;
+    for (uint8_t* p = nullptr; VirtualQuery(p, &m, sizeof m); p = static_cast<uint8_t*>(m.BaseAddress) + m.RegionSize) {
+        if (m.State == MEM_FREE || m.AllocationBase != of) n += size == 16u << 20, size = 0;
+        if (m.State == MEM_FREE) { of = nullptr; continue; }
+        of = m.AllocationBase;
+        size += m.Type == MEM_PRIVATE ? m.RegionSize : 0;
+    }
+    return n;
+}
 static const packs::Library* g_check_lib = nullptr;
 // Every texture of the model is loaded, and is `file` of the pack where the pack has one of that number.
 static bool textures_right(void* mesh, int* of_pack = nullptr) {
@@ -221,10 +234,11 @@ static void files_and_names() {
     CHECK(packs::clean_name(L"Agent 47") == L"Agent 47" && packs::clean_name(L"Dress") == L"Dress" && packs::clean_name(L"12-34") == L"12-34");
     CHECK(packs::nice_name("OUTFIT_TRU_JUNGLE_SHORTS") == "TRU Jungle Shorts" && packs::nice_name("OUTFIT_TR_ASCENSION") == "TR Ascension");
     CHECK(menus::short_name("Home Outfit") == "Home Outfit" && menus::short_name(std::string(26, 'x')) == std::string(26, 'x'));
-    CHECK(menus::short_name(std::string(27, 'x')) == std::string(23, 'x') + "...");
+    CHECK(menus::short_name(std::string(27, 'x')) == std::string(11, 'x') + "..." + std::string(12, 'x'));
+    CHECK(menus::short_name("TRU Concept Orange Jungle Pants") == "TRU Concept...Jungle Pants");
     std::string accents;
     for (int i = 0; i < 40; ++i) accents += "\xC3\xA8";
-    CHECK(menus::short_name(accents) == accents.substr(0, 46) + "...");
+    CHECK(menus::short_name(accents) == accents.substr(0, 22) + "..." + accents.substr(0, 24));
     CHECK(packs::nice_name("Red_Dress") == "Red Dress" && packs::nice_name("OUTFIT_TR2_GYM") == "TR2 Gym");
     CHECK(packs::is_part("HAND_BARE_RUN") && packs::is_part("OUTFIT_HAIR") && packs::is_part("LARA_CUT1_HEAD") && packs::is_part("PLAYER_1_CUT1_HEAD"));
     CHECK(!packs::is_part("THORS_HEAD") && !packs::is_part("MEDI_ITEM") && !packs::is_part("OUTFIT_TR1_CLASSIC"));
@@ -304,16 +318,16 @@ static std::string memo(const fs::path& file) {
 
 // ---- the game's own lists of outfits: its code runs, with keys pressed by the test ----
 
-// Only for this test: its texts; the keys of this frame; Lara's item; the animations; the function that reads the keys;
+// Only for this test: its texts; Lara's item; the animations; the function that reads the keys;
 // photo mode's start; the background's animation of II and III; how wide a text is (the exe has the letters); all texts are drawn;
 // the lines of help under the outfits; what has nothing to do with outfits and is left out.
-struct Lists { uint32_t texts, keys, lara, anims, read_keys, photo_enter, minus1, widths[2], draw_texts, help; std::vector<uint32_t> none; };
+struct Lists { uint32_t texts, lara, anims, read_keys, photo_enter, minus1, widths[2], draw_texts, help; std::vector<uint32_t> none; };
 static const Lists LISTS[] = {
-    {0x2C4D80, 0x420380, 0x33EA90, 0x420A68, 0x053BC0, 0x07A9A0, 0, {0x08B6E0, 0x08B870}, 0x08BA30, 0x0A00E0,
+    {0x2C4D80, 0x33EA90, 0x420A68, 0x053BC0, 0x07A9A0, 0, {0x08B6E0, 0x08B870}, 0x08BA30, 0x0A00E0,
      {0x053B50, 0x0787F0, 0x055480, 0x0558F0, 0x0806E0, 0x013CE0, 0x055750, 0x0568D0, 0x06F910, 0x07B5D0, 0x020590, 0x064EE0}},
-    {0x302EE0, 0x434450, 0x37CBB0, 0x4311D0, 0x085400, 0x0B4E40, 0x13FAA0, {0x0BDF30, 0x0BE0C0}, 0x0BE280, 0x0C8C70,
+    {0x302EE0, 0x37CBB0, 0x4311D0, 0x085400, 0x0B4E40, 0x13FAA0, {0x0BDF30, 0x0BE0C0}, 0x0BE280, 0x0C8C70,
      {0x085390, 0x0B2C90, 0x086AF0, 0x01CDC0, 0x086F60, 0x0A9C10, 0x0A6DD0, 0x0A7860, 0x086DC0, 0x087FA0, 0x0A0AF0, 0x0B5AE0, 0x0DB810, 0x095830}},
-    {0x35CDC0, 0x4954B0, 0x3D6AD0, 0x4903E0, 0x0CF200, 0x108E40, 0x191AB0, {0x10E6B0, 0x10E840}, 0x10EA00, 0x122940,
+    {0x35CDC0, 0x3D6AD0, 0x4903E0, 0x0CF200, 0x108E40, 0x191AB0, {0x10E6B0, 0x10E840}, 0x10EA00, 0x122940,
      {0x0CF190, 0x106C90, 0x0D0920, 0x031760, 0x0D0D90, 0x0F8AF0, 0x0F2AD0, 0x0F3560, 0x0D0BF0, 0x0D1DD0, 0x0EDAE0, 0x109AE0, 0x01A120, 0x0E2840}}};
 static int g_keys = 0;
 static std::string g_photo_text;                     // the name of the outfit in photo mode, as it is drawn
@@ -350,42 +364,83 @@ static void in_the_games_lists(const fs::path& worn, int alpha, int beta) {
     field<int (*)()>(0x90) = [] { return 1920; };
     field<int32_t>(0x9D8 + 4 * static_cast<uint32_t>(g_folder)) = 1;                       // New Game+: her outfits can be changed
     field<int32_t>(0xC) = 1;
-    const std::string ours = g_rows.at("outfit").options[static_cast<size_t>(alpha)] + " (Mod)";
+    const int last = static_cast<int>(g_rows.at("outfit").options.size()) - 1;
+    CHECK(alpha == 0 && last > 1);
+    auto shown = [&](int k) { return menus::short_name(g_rows.at("outfit").options[static_cast<size_t>(k)]) + " (Mod)"; };
+    const std::string ours = shown(alpha);
     auto value = [&] { return mem<int32_t>(G->photo_rows + tomb::PHOTO_OUTFIT_ROW + tomb::ROW_VALUE); };
     auto text = [&](uint32_t at) { const auto* t = mem<tomb::Text*>(at); return std::string(t && (t->flags & 1) ? t->string : "(none)"); };
     int of_pack = 0;
     auto wears_ours = [&] { draw(); return body() != outfits()[field<int32_t>(tomb::IFACE_OUTFIT)].mesh && textures_right(body(), &of_pack) && of_pack == 3; };
+    // She wears the one of this number, the menu says so too, and it is the last that was put on her.
+    auto wears_mod = [&](int k) {
+        draw();
+        const packs::Outfit& o = g_check_lib->outfits[static_cast<size_t>(k)];
+        const size_t end = g_log.rfind(": worn\n"), start = end == std::string::npos ? end : g_log.rfind('\n', end);
+        return body() != outfits()[field<int32_t>(tomb::IFACE_OUTFIT)].mesh && textures_right(body()) && end != std::string::npos &&
+               g_log.substr(start + 1, end - start - 1) == o.label && g_rows.at("outfit").value == k && g_rows.at("on").value == 1;
+    };
     auto wears = [&](int n) { draw(); return field<int32_t>(tomb::IFACE_OUTFIT) == n && outfits()[n].mesh && body() == outfits()[n].mesh; };
 
     // Where the game changes outfits.
     auto ward = [&](int keys) {
-        mem<int32_t>(L.keys) = keys;
+        mem<int32_t>(G->wardrobe_keys) = keys;
         run(G->wardrobe);
         CHECK(nothing_of_ours());
     };
     level(1);
     ward(0);
     CHECK(text(G->wardrobe_text) != ours && mem<int32_t>(G->wardrobe_index) == 1 && wears(1));
-    ward(LEFT);                                      // before the first: the last, ours
-    CHECK(mem<int32_t>(G->wardrobe_index) == 45 && text(G->wardrobe_text) == ours && wears_ours());
-    CHECK(g_rows.at("on").value == 1 && memo(worn).ends_with(" on"));
+    auto at = [&](int k) { return mem<int32_t>(G->wardrobe_index) == 45 && text(G->wardrobe_text) == shown(k) && wears_mod(k); };
+    auto kept = [&](int k, bool on) { return memo(worn) == g_check_lib->outfits[static_cast<size_t>(k)].key + (on ? " on" : " off"); };
+    ward(LEFT);                                      // before the first: the last, which is the last of ours
+    CHECK(at(last) && kept(last, true));
     ward(0);                                         // it stays
-    CHECK(text(G->wardrobe_text) == ours && wears_ours());
+    CHECK(at(last));
+    for (int k = last - 1; k >= 0; --k) {            // all of ours, back to the first
+        ward(LEFT);
+        CHECK(at(k) && kept(k, true));
+    }
+    CHECK(wears_ours());
     pick("outfit", beta);                            // another one meanwhile
     ward(0);
     draw();
     CHECK(text(G->wardrobe_text) == "Beta Coat (Mod)" && textures_right(body(), &of_pack) && of_pack == 7);
-    pick("outfit", alpha);
     ward(LEAVE);
-    CHECK(!mem<void*>(G->wardrobe_open) && wears_ours());
-    ward(0);                                         // open again: on ours
-    CHECK(mem<int32_t>(G->wardrobe_index) == 45 && text(G->wardrobe_text) == ours && wears_ours());
+    CHECK(!mem<void*>(G->wardrobe_open) && wears_mod(beta));
+    ward(0);                                         // open again: on the one she has
+    CHECK(at(beta));
+    ward(DOWN);                                      // on another line of the page the keys are not for the outfit
+    for (int k : {RIGHT, LEFT}) {
+        ward(k);
+        CHECK(at(beta) && kept(beta, true));
+    }
+    ward(UP);
+    ward(LEFT);
+    CHECK(at(beta - 1));
+    ward(RIGHT);
+    CHECK(at(beta));
+    pick("outfit", alpha);
+    ward(0);
+    CHECK(at(alpha));
     ward(LEFT);                                      // a challenge outfit the player does not have: she keeps ours
     CHECK(mem<int32_t>(G->wardrobe_index) == 44 && text(G->wardrobe_text) != ours && wears_ours());
+    ward(DOWN);
     ward(RIGHT);
-    CHECK(mem<int32_t>(G->wardrobe_index) == 45 && wears_ours());
+    CHECK(mem<int32_t>(G->wardrobe_index) == 44 && wears_ours());
+    ward(UP);
+    ward(RIGHT);
+    CHECK(at(0));
+    for (int k = 1; k <= last; ++k) {                // all of ours, on to the last
+        ward(RIGHT);
+        CHECK(at(k) && kept(k, true));
+    }
     ward(RIGHT);                                     // past the last: the first
-    CHECK(mem<int32_t>(G->wardrobe_index) == 1 && wears(1) && g_rows.at("on").value == 0 && memo(worn).ends_with(" off"));
+    CHECK(mem<int32_t>(G->wardrobe_index) == 1 && wears(1) && g_rows.at("on").value == 0 && kept(last, false));
+    ward(DOWN);
+    ward(LEFT);
+    CHECK(mem<int32_t>(G->wardrobe_index) == 1 && wears(1) && g_rows.at("on").value == 0 && kept(last, false));
+    ward(UP);
     ward(RIGHT);
     CHECK(wears(2));
     field<uint32_t>(tomb::IFACE_OWNED) = 1u << 29;   // the last challenge outfit
@@ -414,17 +469,44 @@ static void in_the_games_lists(const fs::path& worn, int alpha, int beta) {
     CHECK(field<int32_t>(tomb::IFACE_PHOTO) == 1);
     to_the_outfit();
     CHECK(value() == 0 && wears(1) && g_photo_text != ours);
+    auto photo_at = [&](int k) { return value() == 44 + k && g_photo_text == shown(k) && wears_mod(k); };
+    const std::string remembered = memo(worn);
+    photo(LEFT);                                     // before the first: the last of ours
+    CHECK(photo_at(last));
+    for (int k = last - 1; k >= 0; --k) {
+        photo(LEFT);
+        CHECK(photo_at(k));
+    }
+    CHECK(wears_ours());
+    photo(LEFT);                                     // a challenge outfit the player does not have: the game shows the one of before
+    CHECK(value() == 43 && wears(1));
+    for (int k = 0; k <= last; ++k) {
+        photo(RIGHT);
+        CHECK(photo_at(k));
+    }
+    photo(RIGHT);
+    CHECK(value() == 0 && wears(1) && g_photo_text != ours);
     photo(LEFT);
-    CHECK(value() == 44 && wears_ours() && g_photo_text == ours && g_rows.at("on").value == 1);
+    photo(UP);                                       // another line of the list
+    photo(RIGHT);
+    CHECK(value() == 44 + last && g_photo_text == shown(last));
+    photo(LEFT);
+    photo(DOWN);
+    CHECK(photo_at(last));
+    CHECK(memo(worn) == remembered);                 // what is chosen in photo mode is only for it
+    pick("outfit", alpha);
+    photo(0);
+    CHECK(photo_at(alpha));
     pick("outfit", beta);
     photo(0);
     draw();
     CHECK(g_photo_text == "Beta Coat (Mod)" && textures_right(body(), &of_pack) && of_pack == 7);
-    pick("outfit", alpha);
+    pick("outfit", last);
     photo(RIGHT);
     CHECK(value() == 0 && wears(1) && g_photo_text != ours);
     photo(RIGHT);
     CHECK(value() == 1 && wears(2));
+    pick("outfit", alpha);
     pick("on", 1);                                   // from the loader's menu
     photo(0);
     CHECK(value() == 44 && wears_ours() && g_photo_text == ours);
@@ -433,25 +515,39 @@ static void in_the_games_lists(const fs::path& worn, int alpha, int beta) {
     CHECK(value() == 1 && wears(2) && g_photo_text != ours);
     photo(LEFT);
     photo(LEFT);
-    CHECK(value() == 44 && wears_ours());
-    CHECK(memo(worn).ends_with(" off"));             // what is chosen in photo mode is only for it
+    CHECK(photo_at(last) && kept(alpha, false));
     photo(LEAVE);
-    CHECK(!field<int32_t>(tomb::IFACE_PHOTO) && wears(1) && g_rows.at("on").value == 0);
+    CHECK(!field<int32_t>(tomb::IFACE_PHOTO) && wears(1) && g_rows.at("on").value == 0 && g_rows.at("outfit").value == alpha && kept(alpha, false));
 
-    // From ours: it starts on it, goes back to it, and leaves her in it.
+    // From one of ours: it starts on it, goes back to it, and leaves her in it.
+    pick("outfit", beta);
     pick("on", 1);
     g_tick(nullptr, TRML_TICK_PRE);
-    CHECK(wears_ours());
+    CHECK(wears_mod(beta));
     run(L.photo_enter);
     to_the_outfit();
-    CHECK(value() == 44 && wears_ours() && g_photo_text == ours);
-    photo(RIGHT);
+    CHECK(photo_at(beta));
+    photo(LEFT);
+    CHECK(photo_at(beta - 1) && kept(beta, true));
+    photo(RESET);
+    CHECK(photo_at(beta));
+    for (int k = beta; k <= last; ++k) photo(RIGHT);
     CHECK(wears(1) && g_rows.at("on").value == 0);
     photo(RESET);
-    CHECK(value() == 44 && wears_ours());
-    photo(RIGHT);
+    CHECK(photo_at(beta));
+    photo(LEFT);
     photo(LEAVE);
-    CHECK(wears_ours() && g_rows.at("on").value == 1 && memo(worn).ends_with(" on"));
+    CHECK(wears_mod(beta) && kept(beta, true));
+    // One chosen meanwhile in the loader's menu stays after it.
+    run(L.photo_enter);
+    to_the_outfit();
+    pick("outfit", last);
+    photo(0);
+    CHECK(photo_at(last));
+    photo(LEFT);
+    photo(LEAVE);
+    CHECK(wears_mod(last) && kept(last, true));
+    pick("outfit", alpha);
     field<int32_t>(0x9D8 + 4 * static_cast<uint32_t>(g_folder)) = 0;
     pick("on", 0);
     g_tick(nullptr, TRML_TICK_PRE);
@@ -490,6 +586,7 @@ static void on_the_game(const wchar_t* dll, const wchar_t* packs_folder) {
     int real = 0;
     if (packs_folder)
         for (const auto& e : fs::directory_iterator(packs_folder)) {
+            if (!e.is_directory()) continue;         // (worn.txt, if it is the folder of an installed game)
             const std::wstring cmd = L"cmd /c mklink /J \"" + (mine / e.path().filename()).wstring() + L"\" \"" + e.path().wstring() + L"\" >nul";
             CHECK(_wsystem(cmd.c_str()) == 0);
             g_links.push_back(mine / e.path().filename());
@@ -600,10 +697,13 @@ static void on_the_game(const wchar_t* dll, const wchar_t* packs_folder) {
         }
     };
     round();
+    round();                                         // (in the first her hands and head are still in the game's own memory)
+    const int blocks = models_memory();
     const size_t meshes = g_meshes.size();
     const int textures = tex_count(), left = mem<int32_t>(G->pool_left);
     for (int i = 0; i < 5; ++i) round();
     CHECK(tex_count() == textures && mem<int32_t>(G->pool_left) == left && g_meshes.size() == meshes);
+    CHECK(models_memory() == blocks);
     printf("%d outfits, %d textures in the level's list of which 100 are the level's\n", static_cast<int>(lib.outfits.size()), textures);
 
     // No room: she keeps the game's, and it says so.

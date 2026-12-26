@@ -1,7 +1,6 @@
 // Outfits: more clothes for Lara. The ones in the folders of mods\outfits stand beside those of the game, in the loader's menu;
-// none of the game's files or outfits is replaced. The one chosen there is one more in the game's own lists of outfits, and is seen
-// when it is chosen. packs.cpp finds them, wear.cpp puts them on her, menus.cpp adds to the game's lists, files.cpp gives the
-// game their files.
+// none of the game's files or outfits is replaced. They are also in the game's own lists of outfits, after the last of its own.
+// packs.cpp finds them, wear.cpp puts them on her, menus.cpp adds to the game's lists, files.cpp gives the game their files.
 #include <windows.h>
 
 #include <filesystem>
@@ -12,7 +11,7 @@
 #include "packs.h"
 #include "wear.h"
 
-TRML_MOD("outfits", "Outfits", "0.2", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("outfits", "Outfits", "0.3", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 namespace fs = std::filesystem;
 
@@ -29,15 +28,16 @@ static void remember() {
 }
 static void choose(int outfit) {
     g_chosen = outfit;
-    wear::choose(outfit);
-    menus::name(g_library.outfits[static_cast<size_t>(outfit)].label);
+    menus::choose(outfit);
 }
 static void put_on(bool on) {
     g_wears = on;
     menus::set(on);
     remember();
 }
-static void chosen_in_game(bool on, bool lasting) {
+static void chosen_in_game(int outfit, bool on, bool lasting) {
+    g_chosen = outfit;
+    g_outfit.set(outfit);
     g_on.set(on);
     if (!lasting) return;
     g_wears = on;
@@ -111,7 +111,7 @@ bool mod_init(trml::Mod& mod) {
 
     mod.page("Outfits", "More outfits for Lara, beside the game's own");
     g_on = mod.toggle("on", "Wear the modded outfit", g_wears, {.desc = "Lara wears the outfit chosen below. The game's own list of outfits and "
-                      "photo mode have it too, after the last of theirs.", .session = true, .changed = [](double v) { put_on(v != 0); }});
+                      "photo mode have them all, after the last of theirs.", .session = true, .changed = [](double v) { put_on(v != 0); }});
     std::vector<const char*> names;
     for (const auto& o : g_library.outfits) names.push_back(o.label.c_str());
     if (!count) names.push_back("-");
@@ -147,6 +147,8 @@ bool mod_init(trml::Mod& mod) {
     if (!count) return true;
     choose(g_chosen);
     wear::put_on(g_wears);
-    if (!menus::install(mod, chosen_in_game)) trml::log("the game's own lists of outfits are not as expected: the modded one is only in this menu");
+    std::vector<std::string> labels;
+    for (const auto& o : g_library.outfits) labels.push_back(o.label);
+    if (!menus::install(mod, labels, chosen_in_game)) trml::log("the game's own lists of outfits are not as expected: the modded ones are only in this menu");
     return true;
 }

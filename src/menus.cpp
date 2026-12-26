@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 
@@ -18,23 +19,32 @@ constexpr uint32_t OUR_BIT = 1u << (OURS - tomb::FIRST_DLC);     // of the chall
 
 const tomb::Game* g_game = nullptr;
 uint8_t* g_base = nullptr;
-void (*g_changed)(bool, bool) = nullptr;
+void (*g_changed)(int, bool, bool) = nullptr;
 using Fn = int64_t (*)(int64_t, int64_t, int64_t, int64_t);
-Fn g_set_outfit = nullptr, g_wardrobe = nullptr, g_photo_frame = nullptr, g_photo_exit = nullptr, g_photo_ui = nullptr;
+Fn g_set_outfit = nullptr, g_wardrobe = nullptr, g_photo_frame = nullptr, g_photo_exit = nullptr, g_photo_ui = nullptr,
+   g_photo_apply = nullptr;
 
-bool g_ready = false;                    // the lists have it
-std::string g_name = "-";
+bool g_ready = false;                    // the lists have them
+std::vector<std::string> g_names;        // (not changed any more once the lists have them: the game is given pointers to them)
 std::atomic<bool> g_sync{false};         // chosen elsewhere: photo mode's list is to show it
 // All the rest only on the game's thread.
+int g_which = 0;                         // of ours
 bool g_in_list = false;                  // one of the lists runs: what it chooses is the player's choice
 bool g_photo = false;                    // photo mode is open...
 bool g_before = false;                   // ...and this was so before; the game forgets what is chosen there too
+int g_which_before = 0;
 int32_t g_keep = tomb::CLASSIC;          // the game's outfit under ours
 
 template <class T> T& mem(uint32_t rva) { return *reinterpret_cast<T*>(g_base + rva); }
 template <class T> T& field(uint32_t at) { return *reinterpret_cast<T*>(mem<uint8_t*>(g_game->iface) + at); }
 int32_t& outfit() { return field<int32_t>(tomb::IFACE_OUTFIT); }
 int32_t& row(uint32_t table, uint32_t at) { return mem<int32_t>(table + tomb::PHOTO_OUTFIT_ROW + at); }
+int count() { return static_cast<int>(g_names.size()); }
+const char* name() { return g_names[static_cast<size_t>(g_which)].c_str(); }
+void take(int which) {
+    g_which = which;
+    wear::choose(which);
+}
 
 // While one of the lists runs: the player has our outfit, and the two texts of the game's that its name is made of are ours. One is
 // also in the names of the challenge outfits, so only when it is ours that is shown.
@@ -43,7 +53,7 @@ public:
     explicit Offer(bool shown) : had_(field<uint32_t>(tomb::IFACE_OWNED) & OUR_BIT), text_(mem<const char*>(g_game->our_text)),
                                  rank_(mem<const char*>(g_game->our_text + tomb::RANK_TEXT)) {
         field<uint32_t>(tomb::IFACE_OWNED) |= OUR_BIT;
-        mem<const char*>(g_game->our_text) = g_name.c_str();
+        mem<const char*>(g_game->our_text) = name();
         if (shown) mem<const char*>(g_game->our_text + tomb::RANK_TEXT) = RANK;
     }
     ~Offer() {
@@ -61,7 +71,20 @@ private:
     const char* rank_;
 };
 
-bool ours_in_photo() { return row(g_game->photo_rows, tomb::ROW_VALUE) == OURS - 1; }
+// Photo mode's list is as long as ours need: from this value on, one each. Only while the game looks up what it says are they all this one.
+constexpr int32_t PHOTO_OURS = OURS - 1;
+bool ours_in_photo() { return row(g_game->photo_rows, tomb::ROW_VALUE) >= PHOTO_OURS; }
+class AsOne {
+public:
+    AsOne() : value_(row(g_game->photo_rows, tomb::ROW_VALUE)), had_(value_) { value_ = std::min(value_, PHOTO_OURS); }
+    ~AsOne() { value_ = had_; }
+    AsOne(const AsOne&) = delete;
+    AsOne& operator=(const AsOne&) = delete;
+
+private:
+    int32_t& value_;
+    int32_t had_;
+};
 
 // The game makes the outfit at IFACE_OUTFIT the one she has; from here on also after a choice in a list.
 int64_t set_outfit(int64_t a, int64_t b, int64_t c, int64_t d) {
@@ -76,10 +99,24 @@ int64_t set_outfit(int64_t a, int64_t b, int64_t c, int64_t d) {
 int64_t wardrobe(int64_t a, int64_t b, int64_t c, int64_t d) {
     if (!g_ready) return g_wardrobe(a, b, c, d);
     const bool was = wear::is_on();
+    const int which = g_which;
+    // All of ours have one place in this list. To step from one to the next, the game is told that it is at the place before, and steps
+    // onto ours again: so it does all it does for another outfit.
+    int32_t& place = mem<int32_t>(g_game->wardrobe_index);
+    const int32_t was_at = place;
     if (!mem<void*>(g_game->wardrobe_open)) {        // it opens now, on the outfit she has
         g_keep = outfit();
         if (was) outfit() = OURS;
+    } else {
+        const int32_t keys = mem<int32_t>(g_game->wardrobe_keys);
+        const int step = keys & tomb::KEY_RIGHT ? 1 : keys & tomb::KEY_LEFT ? -1 : 0;
+        if (step && place == OURS && which + step >= 0 && which + step < count()) {
+            take(which + step);
+            place -= step;
+        } else if (step > 0 && place == OURS - 1) take(0);
+        else if (step < 0 && place == 1) take(count() - 1);
     }
+    const int32_t from = place;
     int64_t r;
     {
         const Offer offer(false);
@@ -87,12 +124,16 @@ int64_t wardrobe(int64_t a, int64_t b, int64_t c, int64_t d) {
         r = g_wardrobe(a, b, c, d);
         g_in_list = false;
     }
+    if (place == from) {                             // no step: the key was for another line of the page
+        place = was_at;
+        take(which);
+    }
     if (outfit() == OURS) outfit() = g_keep;         // (it writes them at every frame)
     if (field<uint8_t>(tomb::IFACE_PREFERRED) == OURS) field<uint8_t>(tomb::IFACE_PREFERRED) = static_cast<uint8_t>(g_keep);
     // Its name. (Only after this frame it is known which one is shown; the texts are drawn later. Each has 512 bytes.)
-    if (const Text* t = mem<Text*>(g_game->wardrobe_text); t && (t->flags & 1) && mem<int32_t>(g_game->wardrobe_index) == OURS)
-        snprintf(t->string, 512, "%s (%s)", g_name.c_str(), RANK);
-    if (wear::is_on() != was) g_changed(!was, true);
+    if (const Text* t = mem<Text*>(g_game->wardrobe_text); t && (t->flags & 1) && place == OURS)
+        snprintf(t->string, 512, "%s (%s)", name(), RANK);
+    if (wear::is_on() != was || g_which != which) g_changed(g_which, wear::is_on(), true);
     wear::settle();
     return r;
 }
@@ -102,12 +143,14 @@ int64_t photo_frame(int64_t a, int64_t b, int64_t c, int64_t d) {
     if (!g_photo) {                                  // its first
         g_photo = true;
         g_before = wear::is_on();
+        g_which_before = g_which;
         g_keep = outfit();
-        if (g_before) row(g_game->photo_defaults, tomb::ROW_VALUE) = OURS - 1;       // (the game has just set it to its own)
+        if (g_before) row(g_game->photo_defaults, tomb::ROW_VALUE) = PHOTO_OURS + g_which;      // (the game has just set it to its own)
         g_sync = true;
     }
-    if (g_sync.exchange(false)) row(g_game->photo_rows, tomb::ROW_VALUE) = (wear::is_on() ? OURS : outfit()) - 1;
+    if (g_sync.exchange(false)) row(g_game->photo_rows, tomb::ROW_VALUE) = wear::is_on() ? PHOTO_OURS + g_which : outfit() - 1;
     const bool was = wear::is_on();
+    const int which = g_which;
     int64_t r;
     {
         const Offer offer(ours_in_photo());
@@ -115,16 +158,24 @@ int64_t photo_frame(int64_t a, int64_t b, int64_t c, int64_t d) {
         r = g_photo_frame(a, b, c, d);
         g_in_list = false;
     }
-    if (g_photo && wear::is_on() != was) g_changed(!was, false);
+    if (g_photo && (wear::is_on() != was || g_which != which)) g_changed(g_which, wear::is_on(), false);
     wear::settle();
     return r;
 }
 
+int64_t photo_apply(int64_t a, int64_t b, int64_t c, int64_t d) {
+    if (!g_in_list || !ours_in_photo()) return g_photo_apply(a, b, c, d);
+    take(row(g_game->photo_rows, tomb::ROW_VALUE) - PHOTO_OURS);
+    const AsOne one;
+    return g_photo_apply(a, b, c, d);
+}
+
 void photo_closed() {
     g_photo = false;
-    if (wear::is_on() != g_before) {
+    if (wear::is_on() != g_before || g_which != g_which_before) {
+        take(g_which_before);
         wear::put_on(g_before);
-        g_changed(g_before, true);
+        g_changed(g_which, g_before, true);
     }
     wear::settle();
 }
@@ -138,6 +189,7 @@ int64_t photo_exit(int64_t a, int64_t b, int64_t c, int64_t d) {     // the game
 int64_t photo_ui(int64_t a, int64_t b, int64_t c, int64_t d) {
     if (!g_ready) return g_photo_ui(a, b, c, d);
     const Offer offer(ours_in_photo());
+    const AsOne one;
     return g_photo_ui(a, b, c, d);                   // (it draws its texts itself)
 }
 
@@ -151,12 +203,13 @@ bool patch(uint32_t rva, const void* bytes, size_t n) {
 
 }  // namespace
 
-bool install(trml::Mod& mod, void (*changed)(bool, bool)) {
+bool install(trml::Mod& mod, const std::vector<std::string>& labels, void (*changed)(int, bool, bool)) {
     for (const auto& g : tomb::GAMES)
         if (g.bit == trml::game()) g_game = &g;
-    if (!g_game) return false;
+    if (!g_game || labels.empty()) return false;
     g_base = trml::game_base();
     g_changed = changed;
+    for (const auto& l : labels) g_names.push_back(short_name(l));
     // Where the lists end: both are to be as we know them before anything is changed.
     static constexpr uint8_t LAST = OURS - 1, CMP[] = {0x83, 0xF8, LAST}, MOV[] = {0xB8, LAST, 0, 0, 0};
     if (memcmp(g_base + g_game->wardrobe_cmp, CMP, sizeof CMP) != 0 || memcmp(g_base + g_game->wardrobe_mov, MOV, sizeof MOV) != 0) return false;
@@ -166,29 +219,36 @@ bool install(trml::Mod& mod, void (*changed)(bool, bool)) {
         !mod.hook(g_game->wardrobe, {0x4C, 0x8B, 0xDC, 0x53, 0x41, 0x55}, wardrobe, &g_wardrobe) ||
         !mod.hook(g_game->photo_frame, {0x48, 0x89, 0x5C, 0x24, 0x10}, photo_frame, &g_photo_frame) ||
         !mod.hook(g_game->photo_exit, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20}, photo_exit, &g_photo_exit) ||
-        !mod.hook(g_game->photo_ui, {0x40, 0x56, 0x57, 0x41, 0x57}, photo_ui, &g_photo_ui)) return false;
+        !mod.hook(g_game->photo_ui, {0x40, 0x56, 0x57, 0x41, 0x57}, photo_ui, &g_photo_ui) ||
+        !mod.hook(g_game->photo_apply, {0x40, 0x55, 0x56, 0x48, 0x83, 0xEC, 0x28}, photo_apply, &g_photo_apply)) return false;
     const uint8_t last = OURS;
     if (!patch(g_game->wardrobe_cmp + 2, &last, 1) || !patch(g_game->wardrobe_mov + 1, &last, 1)) return false;
-    for (uint32_t t : {g_game->photo_rows, g_game->photo_defaults}) row(t, tomb::ROW_MAX) = OURS - 1;
+    for (uint32_t t : {g_game->photo_rows, g_game->photo_defaults}) row(t, tomb::ROW_MAX) = PHOTO_OURS + count() - 1;
     return g_ready = true;
 }
 
 std::string short_name(const std::string& s) {
-    constexpr int ROOM = 26;
-    size_t i = 0, cut = 0;
-    for (int n = 0; i < s.size(); ++n) {
-        if (n == ROOM - 3) cut = i;
-        if (n == ROOM) return s.substr(0, cut) + "...";
-        ++i;
-        while (i < s.size() && (static_cast<uint8_t>(s[i]) & 0xC0) == 0x80) ++i;
-    }
-    return s;
+    constexpr size_t ROOM = 26, HEAD = 11, TAIL = ROOM - 3 - HEAD;
+    std::vector<size_t> letters;             // where each begins
+    for (size_t i = 0; i < s.size(); ++i)
+        if ((static_cast<uint8_t>(s[i]) & 0xC0) != 0x80) letters.push_back(i);
+    if (letters.size() <= ROOM) return s;
+    std::string head = s.substr(0, letters[HEAD]), tail = s.substr(letters[letters.size() - TAIL]);
+    while (!head.empty() && head.back() == ' ') head.pop_back();
+    tail.erase(0, tail.find_first_not_of(' '));
+    return head + "..." + tail;
 }
-void name(const std::string& utf8) { g_name = short_name(utf8); }
+
+void choose(int which) {
+    take(which);
+    g_which_before = which;
+    g_sync = true;
+}
 
 void set(bool on) {
     wear::put_on(on);
     g_before = on;
+    g_which_before = g_which;
     g_sync = true;
 }
 

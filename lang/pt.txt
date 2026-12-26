@@ -2,7 +2,7 @@
 Outfits = Trajes
 More outfits for Lara, beside the game's own = Mais trajes para Lara, ao lado dos do jogo
 Wear the modded outfit = Usar o traje modificado
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = Lara usa o traje escolhido abaixo. Também está na lista de trajes do jogo e no modo foto, depois do último deles.
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = Lara usa o traje escolhido abaixo. Todos também estão na lista de trajes do jogo e no modo foto, depois do último deles.
 Outfit = Traje
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Qual é o traje modificado; aparece com os gráficos remasterizados. Os novos vão para a pasta mods\outfits e aparecem ao iniciar o jogo.
 As in the game = Como no jogo

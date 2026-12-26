@@ -2,7 +2,7 @@
 Outfits = 衣装
 More outfits for Lara, beside the game's own = ゲームの衣装に加わるララの新しい衣装
 Wear the modded outfit = MODの衣装を着る
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = ララは下で選んだ衣装を着ます。ゲームの衣装リストとフォトモードにも、最後の衣装の次にあります。
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = ララは下で選んだ衣装を着ます。ゲームの衣装リストとフォトモードにも、最後の衣装の次にすべて並びます。
 Outfit = 着る衣装
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = MODの衣装として使うもの。リマスター版グラフィックで表示されます。新しいものは mods\outfits フォルダーに入れると、ゲームの起動時に一覧に出ます。
 As in the game = ゲームのまま

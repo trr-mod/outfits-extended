@@ -1,17 +1,17 @@
 # Outfits
 
 Aggiunge vestiti a Lara senza sostituire quelli del gioco: ogni pacchetto di vestiti sta in una cartella sua, con il nome che
-vuoi. Il vestito moddato è uno in più negli elenchi del gioco, anche in modalità foto, e si vede solo quando scegli quello; quale sia
-lo decidi dal menu mentre giochi. È una mod per TR Mod Loader e **Tomb Raider I-III Remastered**.
+vuoi. I vestiti aggiunti sono negli elenchi del gioco, anche in modalità foto, dopo i suoi, e si vedono solo quando ne scegli uno.
+È una mod per TR Mod Loader e **Tomb Raider I-III Remastered**.
 
-Versione 0.2.
+Versione 0.3.
 
 ## Giochi
 
 | Gioco | Cartella | Stato |
 |---|---|---|
-| Tomb Raider I | `1` | da provare nel gioco |
-| Tomb Raider II | `2` | da provare nel gioco |
+| Tomb Raider I | `1` | funziona, provata nel gioco (build Steam 25209630) |
+| Tomb Raider II | `2` | funziona, provata nel gioco (build Steam 25209630) |
 | Tomb Raider III | `3` | da provare nel gioco |
 
 ## Installare
@@ -50,16 +50,16 @@ lì sostituirebbero i file del gioco.
 
 ## Usare
 
-Il vestito moddato è l'ultimo dell'elenco dove il gioco fa cambiare i vestiti e di quello della **modalità foto**, dopo quelli delle
-sfide, con il nome seguito da "(Mod)": dal primo vestito basta andare indietro di uno. Con gli altri vestiti Lara è quella del gioco. Come per
-gli altri, quello scelto in modalità foto vale finché non esci.
+I vestiti aggiunti sono in fondo all'elenco dove il gioco fa cambiare i vestiti e a quello della **modalità foto**, uno dopo l'altro dopo quelli
+delle sfide, con il nome seguito da "(Mod)": dal primo vestito del gioco basta andare indietro per trovare l'ultimo. I nomi lunghi sono
+accorciati nel mezzo. Con gli altri vestiti Lara è quella del gioco. Come per gli altri, quello scelto in modalità foto vale finché non esci.
 
-Quale sia, tra quelli aggiunti, si decide con F11, alla pagina "Vestiti":
+Si scelgono anche con F11, alla pagina "Vestiti":
 
 | Voce | |
 |---|---|
-| Indossa il vestito moddato | lo stesso che sceglierlo nell'elenco del gioco |
-| Vestito | quale dei vestiti aggiunti è quello moddato |
+| Indossa il vestito moddato | Lara indossa quello della voce qui sotto, o quello del gioco |
+| Vestito | quale dei vestiti aggiunti; se ne scegli uno negli elenchi del gioco, cambia anche qui |
 | Mani | come nel gioco, con i guanti o nude, con i vestiti aggiunti |
 | Vestito successivo | un tasto che passa dal vestito del gioco a quelli aggiunti, uno dopo l'altro, e di nuovo a quello del gioco; all'inizio non ce n'è uno |
 | Vestito precedente | lo stesso nell'altro verso: dal vestito del gioco all'ultimo di quelli aggiunti, poi indietro fino al primo; all'inizio non ce n'è uno |

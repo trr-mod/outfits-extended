@@ -1,20 +1,22 @@
-// One more outfit in the game's own lists, the one it has where outfits are changed and that of photo mode: the modded one. It is
-// number tomb::OUTFITS there, after the last of the game's. That number never stays anywhere: when it is chosen the game keeps
-// the outfit it had, which is what it saves, and wear.h puts ours over it. So a saved game is good without the mod too.
+// The modded outfits in the game's own lists, the one it has where outfits are changed and that of photo mode, one after the other
+// after the last of the game's. For the game they are all one outfit, number tomb::OUTFITS. That number never stays anywhere: when
+// it is chosen the game keeps the outfit it had, which is what it saves, and wear.h puts ours over it. So a saved game is good
+// without the mod too.
 #pragma once
 #include <string>
+#include <vector>
 
 #include "../sdk/trml.hpp"
 
 namespace menus {
 
-// changed: the player chose the modded outfit or one of the game's there. lasting: not only until photo mode closes.
-// False if the game is not as expected: its lists are left as they are.
-bool install(trml::Mod& mod, void (*changed)(bool on, bool lasting));
-void name(const std::string& utf8);          // what it is called there
-void set(bool on);                           // the player chose it elsewhere
+// labels: what ours are called, at least one. changed: the player chose one of ours there, or one of the game's (on is false then).
+// lasting: not only until photo mode closes. False if the game is not as expected: its lists are left as they are.
+bool install(trml::Mod& mod, const std::vector<std::string>& labels, void (*changed)(int outfit, bool on, bool lasting));
+void choose(int outfit);                     // the player chose which of ours elsewhere...
+void set(bool on);                           // ...or whether she wears it. Both also tell wear.h
 void tick();                                 // on the game's thread, before Lara moves
 
-std::string short_name(const std::string& utf8);     // cut to what has room in a list
+std::string short_name(const std::string& utf8);     // what has room in a list: cut in the middle, as those of a pack often differ only at the end
 
 }  // namespace menus

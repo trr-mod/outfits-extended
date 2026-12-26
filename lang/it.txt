@@ -2,7 +2,7 @@
 Outfits = Vestiti
 More outfits for Lara, beside the game's own = Altri vestiti per Lara, accanto a quelli del gioco
 Wear the modded outfit = Indossa il vestito moddato
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = Lara indossa il vestito scelto qui sotto. C'è anche nell'elenco dei vestiti del gioco e nella modalità foto, dopo l'ultimo dei loro.
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = Lara indossa il vestito scelto qui sotto. Ci sono tutti anche nell'elenco dei vestiti del gioco e nella modalità foto, dopo l'ultimo dei loro.
 Outfit = Vestito
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Qual è il vestito moddato; si vede con la grafica rimasterizzata. Quelli nuovi vanno nella cartella mods\outfits e compaiono all'avvio del gioco.
 As in the game = Come nel gioco

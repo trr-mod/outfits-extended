@@ -2,7 +2,7 @@
 Outfits = Kıyafetler
 More outfits for Lara, beside the game's own = Lara için oyundakilerin yanında yeni kıyafetler
 Wear the modded outfit = Modlu kıyafeti giy
-Lara wears the outfit chosen below. The game's own list of outfits and photo mode have it too, after the last of theirs. = Lara aşağıda seçilen kıyafeti giyer. Oyunun kendi kıyafet listesinde ve fotoğraf modunda da, sonuncudan sonra yer alır.
+Lara wears the outfit chosen below. The game's own list of outfits and photo mode have them all, after the last of theirs. = Lara aşağıda seçilen kıyafeti giyer. Hepsi oyunun kendi kıyafet listesinde ve fotoğraf modunda da, sonuncudan sonra yer alır.
 Outfit = Kıyafet
 Which one the modded outfit is; it is seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Modlu kıyafetin hangisi olduğu; yenilenmiş grafiklerle görünür. Yenileri mods\outfits klasörüne konur ve oyun başlarken listelenir.
 As in the game = Oyundaki gibi
