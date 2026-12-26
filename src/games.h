@@ -26,6 +26,7 @@ constexpr uint64_t BARE_HANDS = 0x1F8FFC084;  // the outfits that have them, a b
 constexpr int MAX_TEXTURES = 0x17F;           // in a level's list; the exe loads no more
 
 // The exe's table of callbacks and shared fields.
+constexpr uint32_t IFACE_LEVEL_OUTFIT = 0x0C; // int32: the outfit this level gives her
 constexpr uint32_t IFACE_GET_GAME = 0x18;     // int (): 0 = TR1..., whose folder the files are read from
 constexpr uint32_t IFACE_SET_GAME = 0x20;     // void (int)
 constexpr uint32_t IFACE_FREE_MESH = 0x188;   // void (void* mesh)
@@ -33,7 +34,9 @@ constexpr uint32_t IFACE_LOAD_TEX = 0x248;    // void (const char*, uint16* list
 constexpr uint32_t IFACE_OUTFIT   = 0x348;    // int32: the one she wears; it is saved with the game
 constexpr uint32_t IFACE_DLC      = 0xAE4;    // int32: 1 while a challenge outfit is loaded
 constexpr uint32_t IFACE_PHOTO    = 0x374;    // int32: photo mode is open
-constexpr uint32_t IFACE_PREFERRED = 0xA90;   // uint8: the outfit the player chose, for the next levels
+constexpr uint32_t IFACE_NEXT_SAVE = 0x7FC;   // int32[3], by game: the number the next save gets
+constexpr uint32_t IFACE_PLUS     = 0x9D8;    // int32[3], by game: New Game+ is there, and with it her outfits can be changed
+constexpr uint32_t IFACE_PREFERRED = 0xA90;   // uint8: the outfit the player chose, for the next levels; 0 = none
 constexpr uint32_t IFACE_OWNED    = 0xA9C;    // uint32: which challenge outfits the player has, from bit 0 = FIRST_DLC
 
 struct Text {                  // one on the screen
@@ -48,6 +51,9 @@ constexpr uint32_t PHOTO_OUTFIT_ROW = 7 * 28, ROW_LABEL = 0, ROW_VALUE = 12, ROW
 constexpr int32_t KEY_LEFT = 0x8000, KEY_RIGHT = 0x10000;     // in the keys of a frame
 constexpr uint32_t RANK_TEXT = -0x68u;        // from our_text: char*, that of the first rank, which 45 would have
 constexpr uint32_t PHOTO_OUTFIT_TEXT = 0x50;  // of photo_texts: the text of its value
+
+constexpr uint32_t SAVE_NUMBER = 0x08;        // of save_data: int32
+constexpr int      A_SAVE = 0;                // what store and load are for; 1 = a demo
 
 struct Game {
     uint32_t bit;                  // TRML_GAME_TR1...
@@ -74,17 +80,21 @@ struct Game {
     uint32_t photo_rows, photo_defaults;   // the list, and what it is set back to
     uint32_t photo_texts;          // Text*[] (for the tests)
     uint32_t our_text;             // char*: what the name of outfit 45 starts with: "<this> (<text of its rank>)", as the challenges'
+    // The saved games (saves.cpp).
+    uint32_t store, load;          // void (int what): puts all there is to save into save_data, right before it is saved; puts it back
+    uint32_t save_data;            // what is saved
+    uint32_t level_timer;          // in it, int32: ticks played in the level
 };
 inline constexpr Game GAMES[] = {
     {TRML_GAME_TR1, 1, 0x420D70, 0x096040, 0x06E7C0, 0x3E7AA0, 0x314340, 0x2E1044, 0x37D048, 0x3E9F0C, 0x3C7900,
      0x076040, 0x0A0260, 0x0A0B56, 0x0A0B7B, 0x1C0224, 0x1368C8, 0x136880, 0x420380,
-     0x07B120, 0x07ADA0, 0x079520, 0x07C000, 0x11EDC0, 0x11EEE0, 0x127D60, 0x2C55F8},
+     0x07B120, 0x07ADA0, 0x079520, 0x07C000, 0x11EDC0, 0x11EEE0, 0x127D60, 0x2C55F8, 0x03C3C0, 0x03CD30, 0x4F45C0, 0x4F4BD0},
     {TRML_GAME_TR2, 2, 0x434EB0, 0x0D1830, 0x09F9A0, 0x427F00, 0x352460, 0x31F164, 0x3B8560, 0x42A36C, 0x402E00,
      0x0BC6C0, 0x0C8DF0, 0x0C96E6, 0x0C970B, 0x1FE420, 0x174E68, 0x174E20, 0x434450,
-     0x0B55C0, 0x0B5240, 0x0B39C0, 0x0B6510, 0x15D2B0, 0x15D3D0, 0x1662E0, 0x303758},
+     0x0B55C0, 0x0B5240, 0x0B39C0, 0x0B6510, 0x15D2B0, 0x15D3D0, 0x1662E0, 0x303758, 0x067F00, 0x068A10, 0x532720, 0x532D2C},
     {TRML_GAME_TR3, 3, 0x496C58, 0x1188C0, 0x0EC990, 0x47CAA0, 0x398360, 0x365064, 0x412868, 0x47EF0C, 0x45F8B0,
      0x10CDD0, 0x122AC0, 0x1233B6, 0x1233DB, 0x258274, 0x1CE918, 0x1CE8D0, 0x4954B0,
-     0x1095C0, 0x109240, 0x1079C0, 0x10A510, 0x1B68C0, 0x1B69E0, 0x1BFD90, 0x35D638},
+     0x1095C0, 0x109240, 0x1079C0, 0x10A510, 0x1B68C0, 0x1B69E0, 0x1BFD90, 0x35D638, 0x0A3EC0, 0x0A4B00, 0x594580, 0x594E28},
 };
 // How load_slot and draw_lara start, in each.
 #define LOAD_SLOT_BYTES {0x48, 0x89, 0x5C, 0x24, 0x10}

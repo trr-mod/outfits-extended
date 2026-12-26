@@ -299,6 +299,7 @@ bool install(trml::Mod& mod, const packs::Library* library) {
     return true;
 }
 void choose(int outfit) { g_chosen = outfit; }
+int chosen() { return g_chosen; }
 void put_on(bool on) { g_on = on; }
 bool is_on() { return g_on; }
 void hands(int kind) { g_hands = kind; }

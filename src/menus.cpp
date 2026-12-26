@@ -100,6 +100,7 @@ int64_t wardrobe(int64_t a, int64_t b, int64_t c, int64_t d) {
     if (!g_ready) return g_wardrobe(a, b, c, d);
     const bool was = wear::is_on();
     const int which = g_which;
+    const int32_t had = outfit();
     // All of ours have one place in this list. To step from one to the next, the game is told that it is at the place before, and steps
     // onto ours again: so it does all it does for another outfit.
     int32_t& place = mem<int32_t>(g_game->wardrobe_index);
@@ -133,7 +134,7 @@ int64_t wardrobe(int64_t a, int64_t b, int64_t c, int64_t d) {
     // Its name. (Only after this frame it is known which one is shown; the texts are drawn later. Each has 512 bytes.)
     if (const Text* t = mem<Text*>(g_game->wardrobe_text); t && (t->flags & 1) && place == OURS)
         snprintf(t->string, 512, "%s (%s)", name(), RANK);
-    if (wear::is_on() != was || g_which != which) g_changed(g_which, wear::is_on(), true);
+    if (wear::is_on() != was || g_which != which || (!was && outfit() != had)) g_changed(g_which, wear::is_on(), true);
     wear::settle();
     return r;
 }
@@ -175,7 +176,7 @@ void photo_closed() {
     if (wear::is_on() != g_before || g_which != g_which_before) {
         take(g_which_before);
         wear::put_on(g_before);
-        g_changed(g_which, g_before, true);
+        g_changed(g_which, g_before, false);
     }
     wear::settle();
 }

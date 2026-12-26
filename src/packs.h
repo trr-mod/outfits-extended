@@ -31,6 +31,11 @@ struct Library {
     std::vector<Outfit> outfits;
     std::vector<fs::path> textures;          // the file of VIRTUAL + i
     std::vector<std::string> notes;          // what was left out or mended, and why
+    int find(const std::string& key) const { // which outfit it is; -1: it is not there
+        for (size_t i = 0; i < outfits.size(); ++i)
+            if (outfits[i].key == key) return static_cast<int>(i);
+        return -1;
+    }
 };
 
 // Reads the packs in `folders`. `game`: 1, 2, 3, for packs that have a folder for each. `items`: the ITEM folder with the game's

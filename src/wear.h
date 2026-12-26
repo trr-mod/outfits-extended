@@ -14,6 +14,7 @@ bool install(trml::Mod& mod, const packs::Library* library);
 // on, or settle(), or the next level.
 void choose(int outfit);
 void put_on(bool on);
+int chosen();
 bool is_on();
 void settle();                                               // on the game's thread: now, if a level is being played
 void hands(int kind);

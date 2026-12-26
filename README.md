@@ -4,7 +4,7 @@ Aggiunge vestiti a Lara senza sostituire quelli del gioco: ogni pacchetto di ves
 vuoi. I vestiti aggiunti sono negli elenchi del gioco, anche in modalità foto, dopo i suoi, e si vedono solo quando ne scegli uno.
 È una mod per TR Mod Loader e **Tomb Raider I-III Remastered**.
 
-Versione 0.3.
+Versione 0.4.
 
 ## Giochi
 
@@ -60,13 +60,31 @@ Si scelgono anche con F11, alla pagina "Vestiti":
 |---|---|
 | Indossa il vestito moddato | Lara indossa quello della voce qui sotto, o quello del gioco |
 | Vestito | quale dei vestiti aggiunti; se ne scegli uno negli elenchi del gioco, cambia anche qui |
+| Sempre lo stesso vestito | spento, ogni salvataggio ha il suo vestito; acceso, Lara ha sempre quello che hai scelto (vedi sotto) |
 | Mani | come nel gioco, con i guanti o nude, con i vestiti aggiunti |
 | Vestito successivo | un tasto che passa dal vestito del gioco a quelli aggiunti, uno dopo l'altro, e di nuovo a quello del gioco; all'inizio non ce n'è uno |
 | Vestito precedente | lo stesso nell'altro verso: dal vestito del gioco all'ultimo di quelli aggiunti, poi indietro fino al primo; all'inizio non ce n'è uno |
 | Vestiti trovati | quanti sono, o perché quello scelto non si può indossare |
 
-Le scelte sono ricordate, per ogni gioco, in `mods\outfits\worn.txt`. Nei salvataggi resta il vestito del gioco che Lara aveva prima di
-quello moddato: le partite vanno bene anche senza la mod. Quindi il vestito moddato non dipende dalla partita caricata.
+## Vestiti e salvataggi
+
+I vestiti aggiunti seguono la partita come quelli del gioco:
+
+- ogni salvataggio ha il suo: se lo carichi, Lara ha il vestito che indossava quando hai salvato;
+- giocando, il vestito passa da un livello al successivo. Torna quello del gioco quando il livello le dà un altro vestito (per esempio la
+  muta) e quando inizi una partita nuova: il gioco fa lo stesso con i suoi;
+- nel salvataggio del gioco, sotto un vestito aggiunto, c'è quello che il livello le dà: le partite vanno bene anche senza la mod. I vestiti
+  del gioco sono salvati come sempre;
+- i salvataggi fatti prima della versione 0.4 hanno il vestito del gioco: scegline uno e salva di nuovo.
+
+La mod non apre né cambia i salvataggi: quale vestito va con quale salvataggio è scritto, per ogni gioco, in `mods\outfits\saves.txt`.
+Se togli un pacchetto, i salvataggi che lo usavano tornano al vestito del gioco.
+
+Con **Sempre lo stesso vestito** acceso, quello che scegli resta in tutte le partite e in tutti i salvataggi, anche se è uno del gioco, e
+non viene scritto niente in `saves.txt`. Un vestito del gioco che in quella partita non è disponibile non viene indossato. Se scegli il vestito
+che il livello le dà, ogni partita ha di nuovo il suo.
+
+L'ultima scelta è ricordata, per ogni gioco, in `mods\outfits\worn.txt`.
 
 ## Limiti
 

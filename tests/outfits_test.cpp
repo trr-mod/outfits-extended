@@ -32,9 +32,10 @@ extern "C" int trml_mod_init(const TrmlHost*, TrmlMod*);
 
 struct Row { TrmlRow row; double value; std::string text; std::vector<std::string> options; };
 static std::map<std::string, Row> g_rows;
+static std::map<std::string, double> g_set = {{"always", 1}};     // what the player had set the last time
 static TrmlTickFn g_tick = nullptr;
 static uint8_t* g_base = nullptr;
-static int g_number = 1;
+static int g_number = 1, g_in_level = 1;
 static std::string g_log;
 static const TrmlHost kHost = {
     sizeof(TrmlHost), TRML_API,
@@ -43,6 +44,7 @@ static const TrmlHost kHost = {
     [](TrmlMod*, const TrmlRow* r) {
         Row w = {*r, r->value, r->unit ? r->unit : "", {}};
         for (int i = 0; i < r->option_count; ++i) w.options.push_back(r->options[i]);
+        if (g_set.count(r->id)) w.value = g_set.at(r->id);
         g_rows[r->id] = w;
         return 1;
     },
@@ -51,7 +53,7 @@ static const TrmlHost kHost = {
     [](TrmlMod*, const char* id, const char* t) { g_rows.at(id).text = t; return 1; },
     [](TrmlMod*, const char*, int) { return 1; },
     [](TrmlMod*, TrmlTickFn f, void*) { g_tick = f; return 1; },
-    [] { return 1; },
+    [] { return g_in_level; },
     [] { return uint32_t(1) << (g_number - 1); },
     [] { return g_base; },
     [] { return "en"; },
@@ -137,7 +139,7 @@ static uint16_t& tex_count() { return mem<uint16_t>(G->tex_count); }
 static uint16_t* tex_ids() { return &mem<uint16_t>(G->tex_ids); }
 static Slot* outfits() { return &mem<Slot>(G->outfits); }
 
-static void level(int outfit, int textures = 100) {  // a new one, as the game loads it
+static void models(int textures = 100) {             // those of a new level, as the game loads them
     reinterpret_cast<void (*)()>(g_base + P->free_all)();
     g_layers.clear();
     mem<uint8_t*>(G->pool_next) = g_pool.data();
@@ -146,10 +148,13 @@ static void level(int outfit, int textures = 100) {  // a new one, as the game l
     for (int i = 0; i < textures; ++i) tex_ids()[i] = static_cast<uint16_t>(20000 + i);
     tex_count() = static_cast<uint16_t>(textures);
     field<int32_t>(0x340) = 2;
-    field<int32_t>(tomb::IFACE_OUTFIT) = outfit;
     reinterpret_cast<void (*)()>(g_base + P->load_all)();
     CHECK(g_folder == g_number - 1);
     load_textures("", tex_ids(), 0, std::min<uint16_t>(tex_count(), 0x17F));
+}
+static void level(int outfit, int textures = 100) {  // a new one, that gives her this outfit
+    field<int32_t>(tomb::IFACE_LEVEL_OUTFIT) = field<int32_t>(tomb::IFACE_OUTFIT) = outfit;
+    models(textures);
     g_tick(nullptr, TRML_TICK_PRE);
 }
 static void draw() {
@@ -363,7 +368,6 @@ static void in_the_games_lists(const fs::path& worn, int alpha, int beta) {
     field<int (*)()>(0x88) = [] { return 1080; };
     field<int (*)()>(0x90) = [] { return 1920; };
     field<int32_t>(0x9D8 + 4 * static_cast<uint32_t>(g_folder)) = 1;                       // New Game+: her outfits can be changed
-    field<int32_t>(0xC) = 1;
     const int last = static_cast<int>(g_rows.at("outfit").options.size()) - 1;
     CHECK(alpha == 0 && last > 1);
     auto shown = [&](int k) { return menus::short_name(g_rows.at("outfit").options[static_cast<size_t>(k)]) + " (Mod)"; };
@@ -554,6 +558,270 @@ static void in_the_games_lists(const fs::path& worn, int alpha, int beta) {
     CHECK(wears(1));
 }
 
+// ---- the saved games: the game's code begins a level, makes ready what is saved, saves it and puts it back ----
+
+// Only for this test: a level begins (the objects, and what she wears); its number; the function that saves; the level's items;
+// what she has in her hands and on her back, that is left out (0 = it needs nothing that is not there).
+struct Saving { uint32_t begin, level_number, save_game, items, weapons; };
+static constexpr Saving SAVING[] = {{0x0414A0, 0x105AB8, 0x01AAC0, 0x420D78, 0}, {0x06E000, 0x15F208, 0x026720, 0x532700, 0x054B70},
+                                    {0x0ABDB0, 0x1B882C, 0x03E540, 0x4C0D28, 0x078290}};
+static std::map<int, Bytes> g_slots;                 // the exe's part: the saves
+static bool g_disk_full = false;
+static constexpr uint32_t SAVED_OUTFIT[] = {0x4F4C8C, 0x532DB0, 0x594EF0};      // in save_data
+static void with_the_saved_games(const fs::path& mine, int alpha, int beta) {
+    const Saving& S = SAVING[g_number - 1];
+    constexpr size_t SIZE = 0x6800;
+    field<int (*)(int, const uint8_t*)>(0xD8) = [](int slot, const uint8_t* data) {
+        if (!g_disk_full) g_slots[slot] = Bytes(data, data + SIZE);
+        return 0;                                    // (else the game goes on to its list of saves, which is not there)
+    };
+    static Bytes items(320 * 0xE50);
+    mem<void*>(S.items) = items.data();
+    if (S.weapons) left_out(S.weapons, reinterpret_cast<const void*>(+[] {}));
+    int32_t& worn = field<int32_t>(tomb::IFACE_OUTFIT);
+    uint8_t& preferred = field<uint8_t>(tomb::IFACE_PREFERRED);
+    int32_t& own = field<int32_t>(tomb::IFACE_LEVEL_OUTFIT);
+    int32_t& next = field<int32_t>(tomb::IFACE_NEXT_SAVE + 4 * static_cast<uint32_t>(g_folder));
+    int32_t& clock = mem<int32_t>(G->level_timer);
+    int32_t& plus = field<int32_t>(tomb::IFACE_PLUS + 4 * static_cast<uint32_t>(g_folder));
+    next = 70;
+    auto tick = [&] { ++clock; g_tick(nullptr, TRML_TICK_PRE); };
+    auto start = [&](int number) {                   // as the game gets there from anywhere
+        mem<int32_t>(S.level_number) = number;
+        field<int32_t>(0x344) = 1;
+        run(S.begin);
+        models();
+    };
+    auto begin = [&](int number) { clock = 0; start(number); tick(); };
+    auto title = [&] { preferred = 0; own = 0; };    // (what the function of the title screen does with them)
+    auto play = [&] { for (int i = 0; i < 40; ++i) tick(); };
+    std::map<int, int> in_level;
+    auto save = [&](int slot) {
+        reinterpret_cast<void (*)(int)>(g_base + G->store)(0);
+        reinterpret_cast<int (*)(int)>(g_base + S.save_game)(slot);
+        in_level[slot] = mem<int32_t>(S.level_number);
+        next += !g_disk_full;                        // (it does so when the exe says that it is saved)
+        return int(!g_disk_full);
+    };
+    auto load = [&](int slot) {
+        const Bytes& b = g_slots.at(slot);
+        memcpy(g_base + G->save_data, b.data(), b.size());
+        start(in_level[slot]);
+        reinterpret_cast<void (*)(int)>(g_base + G->load)(0);
+        run(G->set_outfit);
+        preferred = static_cast<uint8_t>(worn);
+        tick();
+    };
+    // What she wears: one of ours, over the outfit of the level; or that one of the game's.
+    auto ours = [&](int k) {
+        draw();
+        const packs::Outfit& o = g_check_lib->outfits[static_cast<size_t>(k)];
+        const size_t end = g_log.rfind(": worn\n"), from = end == std::string::npos ? end : g_log.rfind('\n', end);
+        return worn == own && preferred == own && body() != outfits()[worn].mesh && textures_right(body()) && end != std::string::npos &&
+               g_log.substr(from + 1, end - from - 1) == o.label && g_rows.at("outfit").value == k && g_rows.at("on").value == 1;
+    };
+    auto games = [&](int n) {
+        draw();
+        return worn == n && outfits()[n].mesh && body() == outfits()[n].mesh && g_rows.at("on").value == 0;
+    };
+    auto saved = [&](int slot) { return *reinterpret_cast<const int32_t*>(&g_slots.at(slot)[SAVED_OUTFIT[g_number - 1] - G->save_data]); };
+    auto lines = [&] {
+        std::ifstream f(mine / L"saves.txt");
+        std::vector<std::string> all;
+        for (std::string s; std::getline(f, s);) all.push_back(s);
+        return all;
+    };
+    auto ward = [&](std::initializer_list<int> keys) {
+        for (int k : keys) {
+            mem<int32_t>(G->wardrobe_keys) = k;
+            run(G->wardrobe);
+        }
+    };
+
+    // Two levels that give her the same outfit, and one that gives her another.
+    pick("on", 0);
+    std::map<int, int> gives;
+    for (int n = 1; n < 19; ++n) { title(); begin(n); gives[n] = own; CHECK(games(own)); }
+    const int one = 1, same = 2;
+    int other = 0;
+    for (const auto& [n, outfit] : gives) if (outfit != gives[one]) { other = n; break; }
+    if (!other) { title(); begin(0); gives[0] = own; }                  // (in I only her home)
+    CHECK(gives[one] == gives[same] && gives[other] != gives[one]);
+
+    // Each saved game has its own outfit.
+    plus = 1;
+    pick("always", 0);
+    title();
+    begin(one);
+    CHECK(games(gives[one]) && save(0) == 1);
+    CHECK(saved(0) == gives[one] && lines().empty());                   // nothing of ours: nothing to keep
+    pick("outfit", alpha);
+    pick("on", 1);
+    play();
+    CHECK(ours(alpha) && save(1) == 1 && saved(1) == gives[one]);
+    pick("outfit", beta);
+    play();
+    CHECK(ours(beta) && save(2) == 1 && saved(2) == gives[one]);
+    CHECK(lines().size() == 2 && lines()[0] == "71 41 " + g_check_lib->outfits[static_cast<size_t>(alpha)].key);
+    load(1);
+    CHECK(ours(alpha));
+    load(0);
+    CHECK(games(gives[one]));
+    load(2);
+    CHECK(ours(beta));
+    play();
+    load(1);                                                            // she died, say
+    CHECK(ours(alpha));
+    load(1);
+    CHECK(ours(alpha) && lines().size() == 2);
+
+    // One of the game's is saved as ever, and comes back; one of ours over it is saved as the level's, also if nothing moved between.
+    const int vegas = tomb::VEGAS;
+    mem<void*>(G->wardrobe_open) = nullptr;
+    ward({0});
+    while (g_rows.at("on").value == 1) ward({RIGHT});
+    while (worn != vegas) ward({RIGHT});
+    CHECK(games(vegas) && save(3) == 1 && saved(3) == vegas);
+    while (g_rows.at("on").value == 0) ward({LEFT});
+    ward({LEAVE});
+    const int final = static_cast<int>(g_check_lib->outfits.size()) - 1;
+    CHECK(save(4) == 1 && saved(4) == gives[one]);
+    tick();
+    CHECK(ours(final) && lines().size() == 3);
+    load(3);
+    CHECK(games(vegas));
+    load(4);
+    CHECK(ours(final));
+
+    // Taken off in the menu: the one of the game's she had before.
+    load(3);
+    pick("on", 1);
+    tick();
+    CHECK(ours(final) && worn == gives[one]);
+    pick("on", 0);
+    tick();
+    CHECK(games(vegas) && preferred == vegas);
+    load(1);
+    pick("on", 0);
+    tick();
+    CHECK(games(gives[one]));
+
+    // From level to level it goes on as the game's do: until she has another of her own there, or another game begins.
+    load(2);
+    begin(same);
+    CHECK(ours(beta) && save(5) == 1 && saved(5) == gives[same]);
+    begin(other);
+    CHECK(games(gives[other]));
+    load(3);
+    begin(other);                                                       // (the same for the game's own)
+    CHECK(games(gives[other]));
+    load(2);
+    clock = 0;
+    start(other);
+    CHECK(save(6) == 1 && lines().size() == 4);                         // a save made as the level begins
+    tick();
+    CHECK(games(gives[other]));
+    load(5);
+    CHECK(ours(beta));
+    load(6);
+    CHECK(games(gives[other]));
+    load(2);
+    title();
+    begin(one);
+    CHECK(games(gives[one]));
+    load(2);
+    title();
+    g_in_level = 0;
+    tick();                                                             // (a demo there)
+    CHECK(preferred == 0 && g_rows.at("on").value == 1);
+    pick("outfit", alpha);                                              // chosen on the title screen: for the new game
+    pick("on", 1);
+    g_in_level = 1;
+    begin(one);
+    CHECK(ours(alpha));
+
+    // The save fails: the next one gets the same number. One with the game's outfit takes the place of one with ours.
+    play();
+    const int32_t now = clock;
+    g_disk_full = true;
+    CHECK(save(7) == 0 && !g_slots.count(7));
+    g_disk_full = false;
+    pick("on", 0);
+    g_tick(nullptr, TRML_TICK_PRE);
+    CHECK(clock == now && save(7) == 1);
+    load(7);
+    CHECK(games(gives[one]));
+
+    // Its pack is gone, and the file has lines that are none.
+    std::ofstream(mine / L"saves.txt", std::ios::binary | std::ios::app) << "nonsense\r\n\n12\n900 5 Gone/OUTFIT_GONE\r\n";
+    load(1);
+    CHECK(ours(alpha));
+
+    // Always the same one: whatever is loaded, and nothing is kept.
+    const auto before = lines();
+    const std::string key = g_check_lib->outfits[static_cast<size_t>(alpha)].key;
+    pick("always", 1);
+    CHECK(memo(mine / L"worn.txt") == key + " on");
+    for (int slot : {0, 2, 3, 6, 1}) {
+        load(slot);
+        CHECK(ours(alpha));
+    }
+    begin(other);
+    CHECK(ours(alpha) && saved(6) == gives[other]);
+    title();
+    begin(one);
+    play();
+    CHECK(ours(alpha) && save(8) == 1 && saved(8) == gives[one] && lines() == before);
+    load(3);
+    pick("on", 0);                                                      // none chosen: each has the game's own
+    tick();
+    CHECK(games(vegas));
+    load(0);
+    CHECK(games(gives[one]));
+    // The same for one of the game's, chosen in its own list.
+    ward({0});
+    while (worn != 2) ward({RIGHT});
+    ward({LEAVE});
+    pick("outfit", alpha);                                              // (the steps there may go through ours)
+    CHECK(memo(mine / L"worn.txt") == key + " off");
+    for (int slot : {0, 2, 3, 6}) {
+        load(slot);
+        CHECK(games(2));
+    }
+    begin(other);
+    title();
+    begin(one);
+    CHECK(games(2) && save(9) == 1 && saved(9) == 2);
+    plus = 0;                                                           // she cannot have it now
+    load(0);
+    CHECK(games(gives[one]));
+    plus = 1;
+    load(0);
+    CHECK(games(2));
+    pick("on", 1);
+    tick();
+    CHECK(ours(alpha));
+    pick("on", 0);
+    tick();
+    CHECK(games(2));
+    // Off again: she keeps what she has on, and the saves say theirs.
+    pick("always", 0);
+    tick();
+    CHECK(games(2) && lines() == before);
+    load(8);
+    CHECK(games(gives[one]));
+    load(2);
+    CHECK(ours(beta));
+    pick("always", 1);                                                  // what she has on now is the one
+    load(0);
+    CHECK(ours(beta));
+    pick("on", 0);
+    plus = 0;
+    ward({0, LEAVE});
+    pick("outfit", alpha);
+    pick("on", 1);
+}
+
 static std::vector<fs::path> g_links;                // to the packs given: none is left behind, for who deletes build with all in it
 static void on_the_game(const wchar_t* dll, const wchar_t* packs_folder) {
     P = &PLACES[g_number - 1];
@@ -715,6 +983,9 @@ static void on_the_game(const wchar_t* dll, const wchar_t* packs_folder) {
     level(1);
     draw();
     CHECK(body() != outfits()[1].mesh && textures_right(body()));
+
+    with_the_saved_games(mine, alpha, beta);
+    level(1);
 
     // The key; what is remembered.
     Row& next = g_rows.at("next");

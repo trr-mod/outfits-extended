@@ -1,6 +1,7 @@
 // Outfits: more clothes for Lara. The ones in the folders of mods\outfits stand beside those of the game, in the loader's menu;
 // none of the game's files or outfits is replaced. They are also in the game's own lists of outfits, after the last of its own.
-// packs.cpp finds them, wear.cpp puts them on her, menus.cpp adds to the game's lists, files.cpp gives the game their files.
+// packs.cpp finds them, wear.cpp puts them on her, menus.cpp adds to the game's lists, files.cpp gives the game their files, saves.cpp
+// knows which one goes with which saved game.
 #include <windows.h>
 
 #include <filesystem>
@@ -9,22 +10,25 @@
 #include "../sdk/trml.hpp"
 #include "menus.h"
 #include "packs.h"
+#include "saves.h"
 #include "wear.h"
 
-TRML_MOD("outfits", "Outfits", "0.3", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("outfits", "Outfits", "0.4", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 namespace fs = std::filesystem;
 
 static packs::Library g_library;
-static fs::path g_memo;                  // which outfit it is, by the names of its folder and file: numbers change; and if she wears it
-static trml::Value g_on, g_outfit, g_found;
+// Which outfit it is, by the names of its folder and file: numbers change; if she wears it; which of the game's the player chose. The last
+// two are for when she always has the same; else the saved games say what she wears.
+static fs::path g_memo;
+static trml::Value g_on, g_outfit, g_always, g_found;
 static int g_chosen = 0;
 static bool g_wears = false;             // (not what is only for photo mode)
 
 static void remember() {
     if (g_library.outfits.empty()) return;           // (the folders may be back the next time)
     std::ofstream(g_memo, std::ios::binary | std::ios::trunc)
-        << g_library.outfits[static_cast<size_t>(g_chosen)].key << (g_wears ? "\non\n" : "\noff\n");
+        << g_library.outfits[static_cast<size_t>(g_chosen)].key << (g_wears ? "\non\n" : "\noff\n") << saves::own() << '\n';
 }
 static void choose(int outfit) {
     g_chosen = outfit;
@@ -33,6 +37,7 @@ static void choose(int outfit) {
 static void put_on(bool on) {
     g_wears = on;
     menus::set(on);
+    saves::chosen_in_menu();
     remember();
 }
 static void chosen_in_game(int outfit, bool on, bool lasting) {
@@ -41,7 +46,18 @@ static void chosen_in_game(int outfit, bool on, bool lasting) {
     g_on.set(on);
     if (!lasting) return;
     g_wears = on;
+    saves::chosen_in_list();
     remember();
+}
+// Not the player's choice, but that of the saved game just loaded; or she has the game's outfit again in a new one.
+static void chosen_by_game(int outfit, bool on) {
+    g_wears = on;
+    if (on) {
+        choose(outfit);
+        g_outfit.set(outfit);
+    }
+    menus::set(on);
+    g_on.set(on);
 }
 
 // The keys: the game's outfit, then ours from the first to the last, then the game's again; or the other way round.
@@ -69,6 +85,7 @@ static void say_state() {
 static void on_tick(int phase) {
     if (phase != TRML_TICK_PRE) return;
     menus::tick();
+    saves::tick();
     wear::tick();
     say_state();
 }
@@ -94,20 +111,20 @@ bool mod_init(trml::Mod& mod) {
               static_cast<int>(g_library.textures.size()));
 
     g_memo = mine / L"worn.txt";
-    std::string key, on;
+    std::string key, on, own;
     {
         std::ifstream memo(g_memo, std::ios::binary);
-        for (std::string* s : {&key, &on}) {
+        for (std::string* s : {&key, &on, &own}) {
             std::getline(memo, *s);
             while (!s->empty() && static_cast<unsigned char>(s->back()) <= ' ') s->pop_back();
         }
     }
     const int count = static_cast<int>(g_library.outfits.size());
-    for (int i = 0; i < count; ++i)
-        if (g_library.outfits[static_cast<size_t>(i)].key == key) {
-            g_chosen = i;
-            g_wears = on != "off";       // (version 0.1 wrote only the outfit, when she wore it)
-        }
+    if (const int last = g_library.find(key); last >= 0) {
+        g_chosen = last;
+        g_wears = on != "off";           // (version 0.1 wrote only the outfit, when she wore it)
+    }
+    saves::own(atoi(own.c_str()));
 
     mod.page("Outfits", "More outfits for Lara, beside the game's own");
     g_on = mod.toggle("on", "Wear the modded outfit", g_wears, {.desc = "Lara wears the outfit chosen below. The game's own list of outfits and "
@@ -127,12 +144,21 @@ bool mod_init(trml::Mod& mod) {
     r.on_change = [](void*, const char*, double v) {
         if (g_library.outfits.empty()) return;
         choose(static_cast<int>(v));
+        saves::chosen_in_menu();
         remember();
     };
     if (!trml::detail::host->row(trml::detail::self, &r)) return false;
     g_outfit = trml::Value("outfit");
     g_outfit.set(g_chosen);
-    if (!count) for (const auto& row : {g_on, g_outfit}) row.enable(false);
+    g_always = mod.toggle("always", "Always the same outfit", false,
+                          {.desc = "On: she wears the outfit you chose whatever saved game is loaded. Off: each saved game has its own, the one she wore when it was saved.",
+                           .changed = [](double v) {
+                               if (g_library.outfits.empty()) return;
+                               if (v != 0) saves::own_now();
+                               saves::always(v != 0);
+                               remember();
+                           }});
+    if (!count) for (const auto& row : {g_on, g_outfit, g_always}) row.enable(false);
     static trml::Value hands;
     hands = mod.choice("hands", "Hands", {"As in the game", "With gloves", "Bare"}, 0,
                        {.desc = "Gloves or not with these outfits. As in the game: like the outfit she would have on.",
@@ -145,6 +171,13 @@ bool mod_init(trml::Mod& mod) {
     mod.on_tick(on_tick);
     if (!wear::install(mod, &g_library)) return false;
     if (!count) return true;
+    const bool tied = saves::install(mod, &g_library, mine / L"saves.txt", chosen_by_game);
+    if (!tied) trml::log("another mod has already changed how games are saved: the outfit is always the same");
+    g_always.enable(tied);
+    const bool always = !tied || g_always;
+    saves::always(always);
+    g_wears = g_wears && always;         // (else what she wears is said by the game that is loaded)
+    g_on.set(g_wears);
     choose(g_chosen);
     wear::put_on(g_wears);
     std::vector<std::string> labels;
