@@ -6,20 +6,21 @@ Change Lara's outfit whenever you like in **Tomb Raider I-III Remastered**. She 
 - **new outfits**, without replacing the game's: each pack has a folder of its own, and its outfits are also in the lists of the game and of photo
   mode, after the original ones.
 
-A mod for [TR Mod Loader](../../../tr-mod-loader).
+A mod for [TR Mod Loader](https://github.com/trr-mod/loader).
 
 <p align="center"><img src="docs/outfits.gif" width="560" alt="Lara changing outfit at the press of a key in The Great Wall"></p>
 
 Version 1.0.0. For the Steam build 25209630 of the game, on Windows. Outfits are seen with the remastered graphics.
 
-**[Download](../../releases/latest)** · [Install](#install) · [Add outfits](#add-outfits) · [Use](#use) · [Saved games](#outfits-and-saved-games) · [Limits](#limits)
+**[Download](https://github.com/trr-mod/outfits-extended/releases/latest)** · [Install](#install) · [Add outfits](#add-outfits) · [Use](#use) · [Saved games](#outfits-and-saved-games) · [Limits](#limits)
 
 ## Install
 
-You need [TR Mod Loader](../../../tr-mod-loader) **1.0.0 or later** first. Then, with the game closed:
+You need [TR Mod Loader](https://github.com/trr-mod/loader) **1.0.0 or later** first. Then, with the game closed:
 
-1. Download the zip from [Releases](../../releases/latest) and extract it anywhere but in the game's folder.
-2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III. `outfits-extended.dll` ends up
+1. Download the zip from [Releases](https://github.com/trr-mod/outfits-extended/releases/latest) and extract it anywhere but in the game's folder.
+2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III.
+   `outfits-extended.dll` ends up
    in `mods`.
 3. Start the game, press F11, open **Loader and mods** and switch on `outfits-extended.dll`.
 4. Start the game again.
@@ -45,7 +46,8 @@ only for II and III.
   same names and numbers, even the game's: each uses its own.
 - A `.TRM` file right in the pack's folder is an outfit, whatever its name.
 - A pack with only textures becomes a variant of the game's outfit those textures belong to.
-- A pack can also have hands (bare or with gloves), holsters, a head and hair of its own: they are seen only with its own outfits, and for what it does
+- A pack can also have hands (bare or with gloves), holsters, a head and hair of its own: they are seen only with its own outfits, and for
+  what it does
   not have Lara keeps the game's. Other things (weapons to pick up, medipacks, enemies) are ignored.
 - An outfit is called like its file, or like the pack's folder if the file has the name of one of the game's. The numbers that websites add to the
   folder's name are left out.
@@ -104,10 +106,16 @@ All you need is PowerShell 7.
     .\build.ps1          # makes outfits-extended.dll in dist\1\mods, dist\2\mods and dist\3\mods
     .\build.ps1 -Test    # makes it and runs the tests
 
-The compiler is the one of `tr-mod-loader`, if that repository is in the folder beside this one and already has it. Otherwise it is downloaded
-into `.toolchain\` (about 180 MB, 700 on disk). It installs nothing: to get rid of it, delete the folder.
+The first time, the compiler is downloaded into `.toolchain\` (about 180 MB, 700 on disk). It installs nothing: to get rid of it, delete the folder.
 
-The tests run the mod on the code of a copy of the three games that is never started; how an outfit looks can only be judged in the game. `.\build.ps1 -Test -Packs <folder>` also tries all the outfits of the packs in that folder. The game's folder is only read. What needs the game, or `tr-mod-loader` built beside this repository, is skipped if it is not there.
+The loader's repository is not needed to build. If it is beside this one, in a folder called exactly `tr-mod-loader`, its compiler is used when it
+already has it, and once it is built the tests that need it run too:
+
+    git clone https://github.com/trr-mod/loader tr-mod-loader
+
+The tests run the mod on the code of a copy of the three games that is never started; how an outfit looks can only be judged in the game.
+`.\build.ps1 -Test -Packs <folder>` also tries all the outfits of the packs in that folder. The game's folder is only read. What needs the
+game is skipped if it is not there.
 
 `sdk\` is a copy of the loader's. To update it, with the two repositories side by side: `.\tools\update-sdk.ps1`. A mod built with a newer SDK than
 the loader installed does not start, and the menu says so.
