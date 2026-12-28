@@ -1,156 +1,158 @@
 # Outfits
 
-Cambia il vestito di Lara quando vuoi. Puoi farle indossare:
+Change Lara's outfit whenever you like in **Tomb Raider I-III Remastered**. She can wear:
 
-- **tutti i vestiti del gioco**, anche quelli che non hai ancora sbloccato: per questo non serve aggiungere niente;
-- **vestiti nuovi**, senza sostituire quelli del gioco: ogni pacchetto sta in una cartella sua, con il nome che vuoi, e i suoi vestiti
-  sono anche negli elenchi del gioco e della modalità foto, dopo quelli originali.
+- **all of the game's outfits**, also those you have not unlocked yet: there is nothing to add for this;
+- **new outfits**, without replacing the game's: each pack has a folder of its own, and its outfits are also in the lists of the game and of photo
+  mode, after the original ones.
 
-È una mod per TR Mod Loader e **Tomb Raider I-III Remastered**.
+A mod for [TR Mod Loader](../../../tr-mod-loader).
 
-Versione 0.5.
+<p align="center"><img src="docs/outfits.gif" width="560" alt="Lara changing outfit at the press of a key in The Great Wall"></p>
 
-## Giochi
+Version 1.0.0. For the Steam build 25209630 of the game, on Windows. Outfits are seen with the remastered graphics.
 
-| Gioco | Cartella | Stato |
-|---|---|---|
-| Tomb Raider I | `1` | funziona, provata nel gioco (build Steam 25209630) |
-| Tomb Raider II | `2` | funziona, provata nel gioco (build Steam 25209630) |
-| Tomb Raider III | `3` | da provare nel gioco |
+**[Download](../../releases/latest)** · [Install](#install) · [Add outfits](#add-outfits) · [Use](#use) · [Saved games](#outfits-and-saved-games) · [Limits](#limits)
 
-## Installare
+## Install
 
-Scarica lo zip dell'ultima versione dalle [Release](../../releases/latest) ed estrailo in una cartella qualsiasi, non in quella del gioco.
+You need [TR Mod Loader](../../../tr-mod-loader) **1.0.0 or later** first. Then, with the game closed:
 
-Serve prima **TR Mod Loader 0.15.0 o successivo** (repository `tr-mod-loader`). Poi, a gioco chiuso:
+1. Download the zip from [Releases](../../releases/latest) and extract it anywhere but in the game's folder.
+2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III. `outfits.dll` ends up
+   in `mods`.
+3. Start the game, press F11, open **Loader and mods** and switch on `outfits.dll`.
+4. Start the game again.
 
-1. copia il contenuto di `dist\1` nella cartella `1` del gioco per Tomb Raider I, quello di `dist\2` nella `2` per il II
-   e quello di `dist\3` nella `3` per il III: `outfits.dll` finisce in `mods`;
-2. avvia il gioco, premi F11, apri "Loader e mod" e accendi `outfits.dll`;
-3. riavvia il gioco.
+## Add outfits
 
-## Aggiungere vestiti
+Put each pack, as you downloaded and extracted it, in a folder inside `1\mods\outfits`:
 
-Metti ogni pacchetto, così come l'hai scaricato ed estratto, in una cartella dentro `1\mods\outfits` del gioco. Per esempio:
+    1\mods\outfits\Home Outfit\1\ITEM\OUTFIT_TR2_GYM.TRM
+    1\mods\outfits\My outfit\OUTFIT_RED.TRM
+    1\mods\outfits\My outfit\8004.DDS
 
-    1\mods\outfits\Home Outfit 1159 1 2026-12-19T12-51Z oYQB3wfLj\1\ITEM\OUTFIT_TR2_GYM.TRM
-    1\mods\outfits\Il mio vestito\OUTFIT_ROSSO.TRM
-    1\mods\outfits\Il mio vestito\8004.DDS
+Start the game again, and they are in the list. Those in `1\mods\outfits` are for all three games; those in `2\mods\outfits` and `3\mods\outfits`
+only for II and III.
 
-Quelli in `1\mods\outfits` valgono per tutti e tre i giochi; quelli in `2\mods\outfits` e `3\mods\outfits` solo per il II e il III.
-I pacchetti nuovi si vedono al prossimo avvio del gioco. **Non** copiarli in `ITEM` e `TEX`, come chiedono le loro istruzioni:
-lì sostituirebbero i file del gioco.
+> [!IMPORTANT]
+> Do **not** copy packs into `ITEM` and `TEX`, as their instructions say: there they would replace the game's files.
 
-- Vanno bene i pacchetti nati per sostituire un vestito: file `OUTFIT_....TRM` e texture `<numero>.DDS`, in qualunque sottocartella.
-  Due pacchetti possono usare gli stessi nomi e gli stessi numeri, anche quelli del gioco: ognuno usa i suoi.
-- Un file `.TRM` messo direttamente nella cartella del pacchetto è un vestito, comunque si chiami.
-- Un pacchetto di sole texture diventa una variante del vestito del gioco a cui quelle texture appartengono.
-- Mani, fondine, testa e capelli del pacchetto si vedono solo con i suoi vestiti. Le altre cose (armi da raccogliere,
-  medikit, nemici) sono ignorate.
-- Nel menu il vestito prende il nome del file, o quello della cartella se il file si chiama come uno del gioco. Dal nome della
-  cartella sono tolti i numeri aggiunti dai siti.
-- Se a un modello manca almeno metà delle texture, non viene usato e resta quello del gioco; se ne manca qualcuna, al suo posto si vede
-  la più vicina. `loader.log` dice quali file sono stati esclusi o corretti, e perché.
+<details>
+<summary><b>Which packs work, and how they are named</b></summary>
 
-## Usare
+- Packs made to replace an outfit work: files `OUTFIT_....TRM` and textures `<number>.DDS`, in any folder inside the pack. Two packs can use the
+  same names and numbers, even the game's: each uses its own.
+- A `.TRM` file right in the pack's folder is an outfit, whatever its name.
+- A pack with only textures becomes a variant of the game's outfit those textures belong to.
+- Hands, holsters, head and hair of a pack are seen only with its own outfits. Other things (weapons to pick up, medipacks, enemies) are ignored.
+- An outfit is called like its file, or like the pack's folder if the file has the name of one of the game's. The numbers that websites add to the
+  folder's name are left out.
+- A model that lacks half of its textures or more is not used. If it lacks only some, the nearest ones take their place. `loader.log` says which
+  files were left out or mended, and why.
 
-Premi F11 e apri la pagina "Vestiti":
+</details>
 
-| Voce | |
+## Use
+
+Press F11 and open the page **Outfits**:
+
+<p align="center"><img src="docs/page.gif" width="560" alt="The page Outfits: going through the list, with two added outfits at the end"></p>
+
+| Setting | |
 |---|---|
-| Vestiti delle mod | acceso, i vestiti aggiunti sono negli elenchi e si possono indossare; spento, ci sono solo quelli del gioco |
-| Vestito | quello che Lara indossa: prima i 44 del gioco, poi quelli aggiunti. Se lo cambi negli elenchi del gioco, cambia anche qui |
-| Sempre lo stesso vestito | spento, ogni salvataggio ha il suo vestito; acceso, Lara ha sempre quello che hai scelto (vedi sotto) |
-| Mani | come nel gioco, con i guanti o nude, con i vestiti aggiunti |
-| Vestito successivo | un tasto che cambia vestito mentre giochi, lungo tutto l'elenco e poi da capo; all'inizio non ce n'è uno |
-| Vestito precedente | lo stesso nell'altro verso; all'inizio non ce n'è uno |
+| Modded outfits | on, the outfits you added are in the lists and can be worn; off, there are only the game's |
+| Outfit | what Lara wears: first the 44 of the game, then those you added |
+| Always the same outfit | off, each saved game has its own outfit; on, Lara always wears the one you chose |
+| Hands | as in the game, with gloves or bare, with the outfits you added |
+| Next outfit, Previous outfit | keys that change outfit while you play, through the whole list and round again; there are none at first |
 
-I due tasti passano per tutti i vestiti: dopo l'ultimo del gioco vengono quelli aggiunti, poi di nuovo il primo. Se "Vestiti delle mod" è
-spento, o non ne hai aggiunti, girano solo tra quelli del gioco. Se lo spegni mentre Lara indossa un vestito aggiunto, torna a quello del gioco.
+The outfits you added are also at the end of the list where the game changes outfits, and of the one in **photo mode**, with "(Mod)" after the name.
+From the first outfit, go back once to find the last.
 
-Sotto il titolo della pagina c'è scritto quanti vestiti sono stati trovati e, se serve, perché quello scelto non si può indossare e se qualche
-file è stato escluso.
+The outfits you have not unlocked stay locked in the game's own lists: to wear them use F11 or the keys. The mod unlocks nothing in the game, and the
+outfits and achievements of the challenges are earned as always.
 
-### Negli elenchi del gioco
+## Outfits and saved games
 
-I vestiti aggiunti sono anche in fondo all'elenco dove il gioco fa cambiare i vestiti e a quello della **modalità foto**, dopo quelli
-delle sfide, con il nome seguito da "(Mod)": dal primo vestito del gioco basta andare indietro per trovare l'ultimo. I nomi lunghi sono
-accorciati nel mezzo. Come per gli altri, quello scelto in modalità foto vale finché non esci.
+- Each saved game has its own outfit: load it, and Lara wears what she had on when you saved.
+- The outfit goes on from one level to the next, until the level gives her another one (such as the wetsuit) or you start a new game.
+- With **Always the same outfit** on, the one you chose stays in all games.
 
-I vestiti che non hai sbloccato lì restano bloccati, come li ha fatti il gioco: per indossarli usa F11 o i tasti. La mod non sblocca niente nel
-gioco: i vestiti e gli obiettivi delle sfide si ottengono come sempre.
+**Your saved games are never opened nor changed**, and they work without the mod too. Which outfit goes with which saved game is written in
+`mods\outfits\saves.txt`. If you remove a pack, the games saved with it have the game's outfit.
 
-## Vestiti e salvataggi
+## Limits
 
-I vestiti seguono la partita, come fa il gioco con i suoi:
+- The textures must be like the game's: DDS BC7, 512 × 512, with at least 6 mipmaps.
+- A level can have 383 textures at most. If there is no room for the outfit, Lara keeps the one the level gives her and the menu says so.
+- With an outfit you added, the hair moves round the body of the game's outfit below it: with very different shapes it can go through.
 
-- ogni salvataggio ha il suo: se lo carichi, Lara ha il vestito che indossava quando hai salvato;
-- giocando, il vestito passa da un livello al successivo. Torna quello del gioco quando il livello le dà un altro vestito (per esempio la
-  muta) e quando inizi una partita nuova;
-- un vestito del gioco che in quella partita puoi avere è salvato dal gioco, come sempre;
-- con un vestito aggiunto, o uno del gioco che non hai ancora sbloccato, nel salvataggio c'è quello che il livello le dà, e la mod ricorda a
-  parte quale indossava: le partite vanno bene anche senza la mod;
-- i salvataggi fatti prima della versione 0.4 hanno il vestito del gioco: scegline un altro e salva di nuovo.
+## Languages
 
-La mod non apre né cambia i salvataggi: quale vestito va con quale salvataggio è scritto, per ogni gioco, in `mods\outfits\saves.txt`.
-Se togli un pacchetto, o spegni "Vestiti delle mod", i salvataggi che lo usavano hanno il vestito del gioco.
+The mod speaks the 20 languages of the game and follows the one chosen there. The translations have not been reviewed by native speakers yet:
+corrections are welcome.
 
-Con **Sempre lo stesso vestito** acceso, quello che scegli resta in tutte le partite e in tutti i salvataggi, del gioco o aggiunto che sia, e
-non viene scritto niente in `saves.txt`. Per tornare a un vestito diverso in ogni partita, spegnilo.
+## For developers
 
-L'ultima scelta è ricordata, per ogni gioco, in `mods\outfits\worn.txt`.
+<details>
+<summary><b>Building</b></summary>
 
-## Limiti
+All you need is PowerShell 7.
 
-- Si vedono solo con la grafica rimasterizzata.
-- Le texture devono essere come quelle del gioco: DDS BC7 di 512 × 512, con almeno 6 mipmap.
-- Un livello può avere al massimo 383 texture. Se per il vestito non c'è posto, Lara tiene quello che il livello le dà e il menu lo dice.
-- Con un vestito aggiunto i capelli si muovono intorno al corpo di quello del gioco che c'è sotto: con forme molto diverse possono attraversarlo.
+    .\build.ps1          # makes outfits.dll in dist\1\mods, dist\2\mods and dist\3\mods
+    .\build.ps1 -Test    # makes it and runs the tests
 
-## Lingue
+The compiler is the one of `tr-mod-loader`, if that repository is in the folder beside this one and already has it. Otherwise it is downloaded
+into `.toolchain\` (about 180 MB, 700 on disk). It installs nothing: to get rid of it, delete the folder.
 
-Nel codice i testi sono in inglese; le traduzioni sono in `lang\`, un file per lingua con righe `inglese = traduzione` (c'è già
-l'italiano). Il loader li mostra nella lingua del gioco; quelli senza traduzione restano in inglese. Per aggiungere una lingua
-servono il suo file e la sua riga in fondo a `src\outfits.rc`. `build.ps1` controlla che i testi corrispondano al codice.
+The tests run the mod on the code of a copy of the three games that is never started; how an outfit looks can only be judged in the game. `.\build.ps1 -Test -Packs <folder>` also tries all the outfits of the packs in that folder. The game's folder is only read. What needs the game, or `tr-mod-loader` built beside this repository, is skipped if it is not there.
 
-## Compilare
+`sdk\` is a copy of the loader's. To update it, with the two repositories side by side: `.\tools\update-sdk.ps1`. A mod built with a newer SDK than
+the loader installed does not start, and the menu says so.
 
-Serve solo PowerShell 7.
+</details>
 
-    .\build.ps1          # crea outfits.dll in dist\1\mods, dist\2\mods e dist\3\mods
-    .\build.ps1 -Test    # la crea ed esegue le prove
-    .\build.ps1 -Test -Packs <cartella>    # prova anche tutti i vestiti dei pacchetti in quella cartella
+<details>
+<summary><b>Translations</b></summary>
 
-Il compilatore è quello di `tr-mod-loader`, se quella repository è nella cartella accanto e l'ha già scaricato; altrimenti
-viene scaricato in `.toolchain\` (circa 180 MB, 700 su disco). Non installa nulla: per toglierlo basta cancellare la cartella.
+The texts are in English in the code; the translations are in `lang\`, a file for each language with lines `English = translation`. They are put into
+the DLL when building, and `build.ps1` checks that they match the code.
 
-Le prove eseguono la mod sul codice di una copia dei tre giochi che non vengono avviati (la parte che disegna è simulata: l'aspetto si
-giudica solo nel gioco), e la caricano nel loader compilato. Servono il gioco
-(la sua cartella viene solo letta) e `tr-mod-loader` compilato; se manca qualcosa viene saltato.
+</details>
 
-`sdk\` è una copia di quella del loader. Per aggiornarla, con le due repository affiancate: `.\tools\update-sdk.ps1`. Una mod
-compilata con un SDK più nuovo del loader installato non parte, e il menu lo dice.
+<details>
+<summary><b>Publishing a version</b></summary>
 
-## Pubblicare una versione
+1. Change the version in `src\outfits.cpp` (`TRML_MOD`), in `src\outfits.rc` (twice) and in this README ("Version ..."). If they differ, `build.ps1`
+   stops and says so.
+2. Try it with `.\build.ps1 -Test` and in the game: GitHub does not have the game, so there the tests that need it are skipped.
+3. Commit, and push to `main`.
 
-1. Cambia la versione in `src\outfits.cpp` (`TRML_MOD`), in `src\outfits.rc` (due volte) e in questo README ("Versione ..."): se non coincidono, `build.ps1` si ferma e lo dice.
-2. Prova con `.\build.ps1 -Test` e nel gioco: su GitHub il gioco non c'è, e le prove che ne hanno bisogno vengono saltate.
-3. Fai il commit e il push su `main`.
+GitHub then builds it, runs the other tests and publishes the version on the Releases page, with the tag `v<version>`, the zip of `dist` and the
+commits since the last version. A push that does not change the version publishes nothing. `.\tools\package.ps1` makes the same zip here, in `build\`.
 
-GitHub compila, esegue le altre prove e pubblica la versione tra le [Release](../../releases), con il tag `v<versione>`, lo zip di
-`dist` e l'elenco dei commit dalla versione precedente. Un push che non cambia la versione non pubblica nulla. Il lavoro è in
-[release.yml](.github/workflows/release.yml); lo stesso zip si fa qui con `.\tools\package.ps1`, che lo mette in `build\`.
+</details>
 
-## Cartelle
+<details>
+<summary><b>Folders</b></summary>
 
 | | |
 |---|---|
-| `src` | la mod |
-| `lang` | le traduzioni |
-| `sdk` | l'interfaccia con il loader |
-| `tests` | le prove |
-| `tools` | il compilatore, il controllo delle traduzioni, la versione e lo zip, `update-sdk.ps1` |
+| `src` | the mod; the addresses of the games are in `games.h` |
+| `lang` | the translations |
+| `sdk` | the interface with the loader |
+| `tests` | the tests |
+| `tools` | the compiler, the check of the translations, the version and the zip, `update-sdk.ps1` |
+| `docs` | the pictures of this page |
 
-## Licenza
+</details>
 
-Da scegliere. I file di `sdk` vengono da TR Mod Loader e sono MIT: vedi `sdk\LICENSE`.
+## Credits
+
+Part of the addresses of Tomb Raider I come from [Tomb Raider Remastered Remastered](https://github.com/linerec/tr1-remastered-remastered) by
+[linerec](https://github.com/linerec) (MIT). Thank you for publishing it as open source!
+
+## Licence
+
+[MIT](LICENSE). Not affiliated with or endorsed by the publishers and developers of the game.

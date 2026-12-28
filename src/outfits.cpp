@@ -17,7 +17,7 @@
 #include "saves.h"
 #include "wear.h"
 
-TRML_MOD("outfits", "Outfits", "0.5", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("outfits", "Outfits", "1.0.0", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 namespace fs = std::filesystem;
 

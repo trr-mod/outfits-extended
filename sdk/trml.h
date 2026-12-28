@@ -53,7 +53,7 @@ enum {                    // TrmlRow.kind, and what its value means
                           // unit: that page's title (none: the label). Its desc is also the text under that title, four lines at most
 };
 
-enum { TRML_CTRL = 0x100, TRML_SHIFT = 0x200, TRML_ALT = 0x400 };   // in a key's value, from loader 0.12 on
+enum { TRML_CTRL = 0x100, TRML_SHIFT = 0x200, TRML_ALT = 0x400 };   // in a key's value
 enum { TRML_SESSION = 1,                                     // TrmlRow.flags: never saved, starts at its default
        TRML_ON_PAGE = 2 };                                   // on the page of the last TRML_PAGE before it, not on the mod's own
 // A page's colour. GOLD is the game's own: gold in Tomb Raider I, green in II, orange on blue in III (trml_theme).
