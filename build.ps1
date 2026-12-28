@@ -1,4 +1,4 @@
-# Builds the mod into dist\, laid out like the game's folder: dist\1\mods\outfits.dll for Tomb Raider I, dist\2 for II, dist\3 for
+# Builds the mod into dist\, laid out like the game's folder: dist\1\mods\outfits-extended.dll for Tomb Raider I, dist\2 for II, dist\3 for
 # III. It is the same file: it asks which game it is in. The first time it downloads the compiler (tools\get-toolchain.ps1),
 # unless the loader's repository, tr-mod-loader, is beside this one and has it.
 #   .\build.ps1          build
@@ -22,8 +22,8 @@ if ($LASTEXITCODE) { exit 1 }
 $goal = if ($Test) { 'tests' } else { 'all' }
 & mingw32-make --no-print-directory -O "-j$env:NUMBER_OF_PROCESSORS" $goal
 if ($LASTEXITCODE) { Write-Host 'BUILD FAILED' -ForegroundColor Red; exit 1 }
-foreach ($n in 2, 3) { Copy-Item dist\1\mods\outfits.dll dist\$n\mods\outfits.dll }
-Write-Host 'built: outfits.dll in dist\1\mods, dist\2\mods, dist\3\mods'
+foreach ($n in 2, 3) { Copy-Item dist\1\mods\outfits-extended.dll dist\$n\mods\outfits-extended.dll }
+Write-Host 'built: outfits-extended.dll in dist\1\mods, dist\2\mods, dist\3\mods'
 if (-not $Test) { exit 0 }
 
 # Each test is a program with a folder of its own, all at the same time. Every run gets a new build\run-... (nothing is
@@ -47,7 +47,7 @@ foreach ($n in $supported.Keys | Sort-Object) {
         }
     } else { Skip "the outfits on the game's own code, Tomb Raider $n (no supported tomb$n.dll in $Game\$n)" }
     if ($dll -and (Test-Path "$Loader\$n\trml.dll")) {
-        $runs += , @("loaded-$n", 'loaded', @("$n", "`"$((Resolve-Path $Loader).Path)`"", "`"$PSScriptRoot\dist\$n\mods\outfits.dll`"", "..\original$n.dll"))
+        $runs += , @("loaded-$n", 'loaded', @("$n", "`"$((Resolve-Path $Loader).Path)`"", "`"$PSScriptRoot\dist\$n\mods\outfits-extended.dll`"", "..\original$n.dll"))
     } else { Skip "the mod in the loader, Tomb Raider $n (it needs a supported tomb$n.dll in $Game\$n and a built loader in $Loader)" }
 }
 

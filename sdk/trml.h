@@ -45,7 +45,8 @@ enum {                    // TrmlRow.kind, and what its value means
     TRML_CHOICE = 1,      // index into options
     TRML_SLIDER = 2,      // lo..hi in steps of step
     TRML_KEY = 3,         // a Windows virtual-key code, 0 = none, plus the TRML_CTRL... held with it; on_press when it is
-                          // pressed while playing
+                          // pressed while playing. The player can also give it a button of the controller: on_press is
+                          // the same, and the value stays that of the keyboard
     TRML_BUTTON = 4,      // on_press when it is chosen
     TRML_INFO = 5,        // text on the right (unit, then set_text)
     TRML_HEADING = 6,     // a heading above the rows after it

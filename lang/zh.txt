@@ -1,5 +1,5 @@
 ; English = zh (UTF-8, one text a line)
-Outfits = 服装
+Outfits Extended = 服装扩展
 More outfits for Lara, beside the game's own = 在游戏原有服装之外，为劳拉增加更多服装
 Modded outfits = 模组服装
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = 开启：也可以穿 mods\outfits 中的服装；它们在下面的列表、游戏更换服装的地方和拍照模式中，排在游戏自带服装之后。关闭：只有游戏自带的服装。

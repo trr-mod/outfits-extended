@@ -1,4 +1,4 @@
-// Outfits: more clothes for Lara. The ones in the folders of mods\outfits stand beside those of the game, in the loader's menu;
+// Outfits Extended: more clothes for Lara. The ones in the folders of mods\outfits stand beside those of the game, in the loader's menu;
 // none of the game's files or outfits is replaced. They are also in the game's own lists of outfits, after the last of its own.
 // In the loader's menu and with the keys she can also have those of the game that the player does not have yet.
 // packs.cpp finds them, wear.cpp puts them on her, menus.cpp adds to the game's lists, files.cpp gives the game their files, saves.cpp
@@ -17,7 +17,7 @@
 #include "saves.h"
 #include "wear.h"
 
-TRML_MOD("outfits", "Outfits", "1.0.0", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
+TRML_MOD("outfits_extended", "Outfits Extended", "1.0.0", "TR Mod Loader", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3)
 
 namespace fs = std::filesystem;
 
@@ -47,9 +47,16 @@ static int g_chosen = 0;
 static std::string g_gone;              // the last one of the packs, while there are none
 static bool g_wears = false;             // (not what is only for photo mode)
 
-static void remember() {
-    std::ofstream f(g_memo, std::ios::binary | std::ios::trunc);
+static void remember() {                 // (in a new file first: the one there is stays good if that cannot be written)
+    const fs::path fresh = fs::path(g_memo) += L".new";
+    std::ofstream f(fresh, std::ios::binary | std::ios::trunc);
     f << (g_library.modded ? g_library.outfits[static_cast<size_t>(g_chosen)].key : g_gone) << (g_wears ? "\non\n" : "\noff\n") << saves::own() << '\n';
+    f.close();
+    std::error_code ec;
+    if (f) fs::rename(fresh, g_memo, ec);
+    if (f && !ec) return;
+    trml::log("worn.txt cannot be written: the outfit chosen now is not remembered");
+    fs::remove(fresh, ec);
 }
 
 // ---- the list in the loader's menu, which the keys go through too: all of the game's, then those of the packs ----
@@ -167,12 +174,12 @@ bool mod_init(trml::Mod& mod) {
     const int count = g_library.modded;
     if (const int last = g_library.find(key); last >= 0 && last < count) {
         g_chosen = last;
-        g_wears = on != "off";           // (version 0.1 wrote only the outfit, when she wore it)
+        g_wears = on == "on";
     } else if (!count) g_gone = key;     // (the folders may be back the next time)
     const int own_number = atoi(own.c_str());
     saves::own(own_number > 0 && own_number <= OWN ? own_number : 0);
 
-    mod.page("Outfits", ABOUT);
+    mod.page("Outfits Extended", ABOUT);
     g_modded = mod.toggle("modded", "Modded outfits", true,
                           {.desc = "On: the outfits in mods\\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, "
                                    "after the game's own. Off: only the game's own.",

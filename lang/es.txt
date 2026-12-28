@@ -1,5 +1,5 @@
 ; English = es (UTF-8, one text a line)
-Outfits = Atuendos
+Outfits Extended = Vestuario ampliado
 More outfits for Lara, beside the game's own = Más atuendos para Lara, junto a los del juego
 Modded outfits = Atuendos de mods
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Activado: también se pueden llevar los atuendos de mods\outfits; están en la lista de abajo, donde el juego cambia de atuendo y en el modo foto, después de los del juego. Desactivado: solo los del juego.

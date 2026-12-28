@@ -1,5 +1,5 @@
 ; English = nl (UTF-8, one text a line)
-Outfits = Outfits
+Outfits Extended = Uitgebreide garderobe
 More outfits for Lara, beside the game's own = Meer outfits voor Lara, naast die van het spel
 Modded outfits = Mod-outfits
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Aan: ook de outfits in mods\outfits kunnen worden gedragen; ze staan in de lijst hieronder, waar het spel van outfit wisselt en in de fotomodus, na die van het spel. Uit: alleen die van het spel.

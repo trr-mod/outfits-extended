@@ -1,5 +1,5 @@
 ; English = sv (UTF-8, one text a line)
-Outfits = Kläder
+Outfits Extended = Utökad garderob
 More outfits for Lara, beside the game's own = Fler kläder till Lara, bredvid spelets egna
 Modded outfits = Moddade klädslar
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = På: även klädslarna i mods\outfits kan bäras; de finns i listan nedan, där spelet byter klädsel och i fotoläget, efter spelets egna. Av: bara spelets egna.

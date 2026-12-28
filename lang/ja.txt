@@ -1,5 +1,5 @@
 ; English = ja (UTF-8, one text a line)
-Outfits = 衣装
+Outfits Extended = 衣装拡張
 More outfits for Lara, beside the game's own = ゲームの衣装に加わるララの新しい衣装
 Modded outfits = MODの衣装
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = オン：mods\outfits の衣装も着られます。下のリスト、ゲームの衣装変更画面、フォトモードで、ゲームの衣装の次に並びます。オフ：ゲームの衣装だけです。

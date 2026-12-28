@@ -1,7 +1,6 @@
 #include "wear.h"
 
 #include <algorithm>
-#include <atomic>
 #include <cstring>
 #include <set>
 
@@ -20,12 +19,10 @@ void (*g_load_slot)(Slot*) = nullptr;
 int64_t (*g_draw_lara)(void*) = nullptr;
 int64_t (*g_hair)(int64_t, int64_t, int64_t, int64_t) = nullptr;
 
-std::atomic<int> g_chosen{-1}, g_hands{AS_GAME};
-std::atomic<bool> g_on{false};
-int wanted() { return g_on ? g_chosen.load() : -1; }
-std::atomic<Result> g_result{NOTHING};
-
-// All the rest only on the game's thread.
+int g_chosen = -1, g_hands = AS_GAME;
+bool g_on = false;
+int wanted() { return g_on ? g_chosen : -1; }
+Result g_result = NOTHING;
 int g_worn = -1;                         // what the models are of now
 Slot g_mine = {};                        // the outfit
 bool g_level_loading = false;            // the exe is still to load the whole list of textures
@@ -45,7 +42,7 @@ void set_game(int n) { field<void (*)(int)>(tomb::IFACE_SET_GAME)(n); }
 
 // The game keeps the smaller parts of a model in memory it only gives back all at once, for a new level, and does not check that
 // there is enough. So what is loaded from here gets memory of its own, until another model takes its place or the level ends.
-constexpr size_t MODEL_MEMORY = 16u << 20;       // more than any file; what is not used is given back at once
+constexpr size_t MODEL_MEMORY = 16u << 20;       // twice the largest of the game's files; what is not used is given back at once
 struct Memory { void* at; const Slot* of; };
 std::vector<Memory> g_memory;                    // of the models there are now
 // Those of models that are gone go one change later, and those of the level before one level later: nothing can still use them then.
@@ -66,12 +63,13 @@ void take_off(Slot& s) {
 
 class OwnMemory {
 public:
-    explicit OwnMemory(const Slot* of)
-        : of_(of), at_(static_cast<uint8_t*>(VirtualAlloc(nullptr, MODEL_MEMORY, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE))),
+    explicit OwnMemory(const Slot* of, size_t file = 0)      // (what the game keeps there is less than the whole file)
+        : of_(of), size_(std::max(MODEL_MEMORY, (file + 0xFFF) & ~size_t(0xFFF))),
+          at_(static_cast<uint8_t*>(VirtualAlloc(nullptr, size_, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE))),
           next_(mem<uint8_t*>(g_game->pool_next)), left_(mem<int32_t>(g_game->pool_left)), used_(mem<int32_t>(g_game->pool_used)) {
         if (!at_) return;
         mem<uint8_t*>(g_game->pool_next) = at_;
-        mem<int32_t>(g_game->pool_left) = static_cast<int32_t>(MODEL_MEMORY);
+        mem<int32_t>(g_game->pool_left) = static_cast<int32_t>(size_);
     }
     ~OwnMemory() {
         if (!at_) return;
@@ -80,7 +78,7 @@ public:
         mem<int32_t>(g_game->pool_left) = left_;
         mem<int32_t>(g_game->pool_used) = used_;
         if (!kept) { VirtualFree(at_, 0, MEM_RELEASE); return; }
-        if (kept < MODEL_MEMORY) VirtualFree(at_ + kept, MODEL_MEMORY - kept, MEM_DECOMMIT);
+        if (kept < size_) VirtualFree(at_ + kept, size_ - kept, MEM_DECOMMIT);
         g_memory.push_back({at_, of_});
     }
     OwnMemory(const OwnMemory&) = delete;
@@ -89,6 +87,7 @@ public:
 
 private:
     const Slot* of_;
+    size_t size_;
     uint8_t* at_;
     uint8_t* next_;
     int32_t left_, used_;
@@ -160,7 +159,7 @@ Result load_file(Slot* s, const packs::fs::path& file, const packs::Pack& pack) 
         trml::log("%s: no room for its textures, the level has %d", packs::utf8(file.wstring()).c_str(), mem<uint16_t>(g_game->tex_count));
         return NO_ROOM;
     }
-    OwnMemory memory(s);
+    OwnMemory memory(s, model.size());
     if (!memory) return BAD_FILE;
     const char* name = s->name;
     s->name = files::NAME;
@@ -182,8 +181,10 @@ Result load_game(int number) {
     if (has(number)) return WORN;
     Slot& s = slots()[number];
     if (!s.name) return BAD_FILE;
+    size_t size = 0;
     if (number < tomb::FIRST_DLC) {                          // its textures go into the level's list; those of a challenge have their own
         std::vector<uint8_t> model = packs::read(g_lib->items / (std::string(s.name) + ".TRM"));
+        size = model.size();
         std::vector<uint16_t> ids;
         if (const char* why = packs::prepare(model, {}, &ids)) {
             trml::log("%s: %s", s.name, why);
@@ -199,7 +200,7 @@ Result load_game(int number) {
         }
     } else for (int i = tomb::FIRST_DLC; i < tomb::OUTFITS; ++i)
         if (slots()[i].mesh) take_off(slots()[i]);           // without its textures it is of no use
-    OwnMemory memory(&s);
+    OwnMemory memory(&s, size);
     if (!memory) return BAD_FILE;
     int32_t& outfit = field<int32_t>(tomb::IFACE_OUTFIT);
     const int32_t had = outfit;

@@ -1,5 +1,5 @@
 ; English = el (UTF-8, one text a line)
-Outfits = Στολές
+Outfits Extended = Διευρυμένη γκαρνταρόμπα
 More outfits for Lara, beside the game's own = Περισσότερες στολές για τη Λάρα, δίπλα σε αυτές του παιχνιδιού
 Modded outfits = Στολές από mod
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Ναι: μπορούν να φορεθούν και οι στολές του mods\outfits· βρίσκονται στην παρακάτω λίστα, εκεί όπου το παιχνίδι αλλάζει στολές και στη λειτουργία φωτογραφίας, μετά από αυτές του παιχνιδιού. Όχι: μόνο του παιχνιδιού.

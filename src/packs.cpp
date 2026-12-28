@@ -32,6 +32,11 @@ int game_of(const fs::path& relative) {
 
 bool is_cut_head(const std::string& n) { return (starts(n, "PLAYER_") || starts(n, "LARA_CUT")) && ends(n, "_HEAD"); }
 
+// The game reads a texture into memory without looking at how large it is: with all its mipmaps one is a third of this.
+constexpr uint32_t MOST_TEXTURE = 1u << 20;
+// Room in its tables: for the bones of one model, and for the nodes they hang from. The first of those are the parts of her body.
+constexpr uint32_t MOST_BONES = 32, MOST_NODES = 128, BODY = 15;
+
 // The textures nearly every outfit has: her face, skin and hair. A pack with only these has no outfit.
 bool is_common(int id) { return id == 8001 || id == 8002 || id == 8003; }
 
@@ -69,18 +74,42 @@ const char* check_texture(const fs::path& p) {
     if (!f.read(reinterpret_cast<char*>(h), sizeof h) || memcmp(h, "DDS ", 4) != 0) return "not a DDS picture";
     auto at = [&](int o) { uint32_t v; memcpy(&v, h + o, 4); return v; };
     if (at(16) != 512 || at(12) != 512) return "not 512 x 512";
-    if (memcmp(h + 84, "DX10", 4) != 0 || at(128) != 98) return "not BC7 (DX10, format 98)";
+    if (!(at(80) & 4) || memcmp(h + 84, "DX10", 4) != 0 || at(128) != 98) return "not BC7 (DX10, format 98)";
     if (at(28) < 6) return "fewer than 6 mipmaps";
     size_t need = 148;
     for (uint32_t s = 512, i = 0; i < 6; ++i, s /= 2) need += static_cast<size_t>(s / 4) * (s / 4) * 16;
     std::error_code ec;
-    if (fs::file_size(p, ec) < need || ec) return "cut short";
+    const auto size = fs::file_size(p, ec);
+    if (ec || size < need) return "cut short";
+    if (size > MOST_TEXTURE) return "too large";
+    return nullptr;
+}
+
+// The bones of a model that moves by itself, as the heads that speak do: `bones` of them, `nodes` with a number each and then their
+// parents, `tracks` nodes that move. The game puts each node where its number says in tables with room for so many, and goes up from
+// parent to parent until it finds one of the parts of her body, that are there already. (It would not come back from a ring of them.)
+const char* check_bones(uint32_t bones, uint32_t nodes, uint32_t tracks, uint32_t frames, const uint8_t* numbers, const uint8_t* track) {
+    static const char kWrong[] = "its bones are not as the game needs them";
+    auto u32 = [](const uint8_t* at, uint32_t i) { uint32_t v; memcpy(&v, at + i * size_t(4), 4); return v; };
+    if (bones > MOST_BONES || bones > nodes || !frames) return kWrong;
+    for (uint32_t i = 0; i < bones; ++i)
+        if (u32(numbers, i) >= MOST_NODES) return kWrong;
+    for (uint32_t i = 0; i < tracks; ++i) {
+        uint32_t node = u32(track, i), steps = 0;
+        for (;; node = u32(numbers, nodes + node), ++steps) {
+            if (node >= nodes || steps >= MOST_NODES) return kWrong;
+            const uint32_t number = u32(numbers, node);
+            if (number >= MOST_NODES) return kWrong;
+            if (number < BODY) break;
+        }
+    }
     return nullptr;
 }
 
 // TRM: "TRM\2"; u32 n, n materials of 44 bytes; u32 n, n u16 texture numbers, to a multiple of 4 bytes; u32 bones, and if there
-// are any: 48 bytes each, u32 n, 2 * n u32, u32 n, n u32, u16 frame bones, u16, 48 * n * frame bones bytes; u32 indices,
-// u32 vertices, u16 indices, to a multiple of 4 bytes; vertices of 24 bytes, whose byte 15 is a texture of the list, from 1.
+// are any: 48 bytes each, u32 nodes, nodes u32 (their numbers), nodes u32 (their parents), u32 tracks, tracks u32 (nodes), u16 frames,
+// u16, 48 * tracks * frames bytes; u32 indices, u32 vertices, u16 indices, to a multiple of 4 bytes; vertices of 24 bytes, whose
+// byte 15 is a texture of the list, from 1. A material: u32 kind, 4 floats, and 3 times i32 first index, i32 how many.
 const char* prepare(std::vector<uint8_t>& b, const std::map<int, int>& textures, std::vector<uint16_t>* ids) {
     static const char kShort[] = "cut short";
     size_t o = 0;
@@ -97,9 +126,14 @@ const char* prepare(std::vector<uint8_t>& b, const std::map<int, int>& textures,
     const size_t at_ids = o;
     if (!skip((ntex + 1) / 2, 4) || !count(&bones)) return kShort;
     if (bones) {
-        uint32_t keys;
-        if (!skip(bones, 48) || !count(&n) || !skip(n, 8) || !count(&keys) || !skip(keys, 4) || !count(&n)) return kShort;
-        if (!skip(uint64_t(n & 0xFFFF) * keys, 48)) return kShort;
+        uint32_t nodes, tracks;
+        if (!skip(bones, 48) || !count(&nodes)) return kShort;
+        const size_t at_numbers = o;
+        if (!skip(nodes, 8) || !count(&tracks)) return kShort;
+        const size_t at_tracks = o;
+        if (!skip(tracks, 4) || !count(&n)) return kShort;
+        if (!skip(uint64_t(n & 0xFFFF) * tracks, 48)) return kShort;
+        if (const char* why = check_bones(bones, nodes, tracks, n & 0xFFFF, b.data() + at_numbers, b.data() + at_tracks)) return why;
     }
     if (!count(&indices) || !count(&vertices)) return kShort;
     const size_t at_indices = o;
@@ -122,6 +156,13 @@ const char* prepare(std::vector<uint8_t>& b, const std::map<int, int>& textures,
             float f;
             memcpy(&f, &b[m + 4 + k * 4], 4);
             if (!(f >= 0 && f <= static_cast<float>(ntex))) return "a material without its texture";
+        }
+        for (size_t at = m + 20; at < m + 44; at += 8) {   // what it draws: no more than there is
+            const auto first = static_cast<int32_t>(u32(at)), much = static_cast<int32_t>(u32(at + 4));
+            const int64_t there = first < 0 ? 0 : std::max<int64_t>(0, int64_t(indices) - first);
+            if (first >= 0 && much >= 0 && much <= there) continue;
+            const int32_t mended[2] = {there ? first : 0, static_cast<int32_t>(std::clamp<int64_t>(much, 0, there))};
+            memcpy(&b[at], mended, sizeof mended);
         }
     }
     for (uint32_t i = 0; i < ntex; ++i) {
@@ -181,7 +222,8 @@ Library scan(const std::vector<fs::path>& folders, int game, const fs::path& ite
     };
     // The game's own outfits: what they are called, and their textures.
     std::map<std::string, std::pair<fs::path, std::vector<uint16_t>>> stock;
-    for (const auto& e : fs::directory_iterator(items, ec)) {
+    for (auto it = fs::directory_iterator(items, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+        const fs::directory_entry& e = *it;
         const std::string n = stem(e.path());
         if (upper(utf8(e.path().extension().wstring())) != ".TRM" || !starts(n, "OUTFIT_TR") || ends(n, "_HD")) continue;
         auto b = read(e.path());
@@ -190,11 +232,20 @@ Library scan(const std::vector<fs::path>& folders, int game, const fs::path& ite
     }
 
     std::vector<fs::path> dirs;
+    // What is in a folder; one that cannot be read to its end (a path can be too long) is said.
+    auto each = [&](const fs::path& dir, auto&& what) {
+        std::error_code e;
+        auto it = fs::directory_iterator(dir, fs::directory_options::skip_permission_denied, e);
+        for (; !e && it != fs::directory_iterator(); it.increment(e)) what(*it);
+        if (e) note(dir, "it cannot be read to its end");
+    };
     std::set<std::wstring> seen;             // a pack in two of the folders: the first one
     for (const fs::path& folder : folders) {
+        if (!fs::exists(folder, ec)) continue;
         std::vector<fs::path> here;
-        for (const auto& e : fs::directory_iterator(folder, ec))
+        each(folder, [&](const fs::directory_entry& e) {
             if (e.is_directory(ec)) here.push_back(e.path());
+        });
         std::sort(here.begin(), here.end());
         for (const auto& d : here) {
             std::wstring low = d.filename().wstring();
@@ -205,15 +256,20 @@ Library scan(const std::vector<fs::path>& folders, int game, const fs::path& ite
     for (const fs::path& dir : dirs) {
         std::map<int, std::vector<File>> textures;
         std::map<std::string, std::vector<File>> models;
-        auto it = fs::recursive_directory_iterator(dir, fs::directory_options::skip_permission_denied, ec);
-        for (const auto end = fs::recursive_directory_iterator(); !ec && it != end; it.increment(ec)) {
-            if (!it->is_regular_file(ec)) continue;
-            const fs::path p = it->path();
-            const std::string ext = upper(utf8(p.extension().wstring())), n = stem(p);
-            const File f = {p, game_of(p.lexically_relative(dir)), it.depth() == 0};
-            if (ext == ".TRM") models[n].push_back(f);
-            else if (ext == ".DDS" && n.size() <= 5 && n.find_first_not_of("0123456789") == std::string::npos && !n.empty())
-                textures[std::stoi(n)].push_back(f);
+        std::vector<fs::path> inside = {dir};
+        while (!inside.empty()) {
+            const fs::path at = std::move(inside.back());
+            inside.pop_back();
+            each(at, [&](const fs::directory_entry& e) {
+                const fs::path& p = e.path();
+                if (e.is_directory(ec) && !e.is_symlink(ec)) inside.push_back(p);
+                if (!e.is_regular_file(ec)) return;
+                const std::string ext = upper(utf8(p.extension().wstring())), n = stem(p);
+                const File f = {p, game_of(p.lexically_relative(dir)), at == dir};
+                if (ext == ".TRM") models[n].push_back(f);
+                else if (ext == ".DDS" && n.size() <= 5 && n.find_first_not_of("0123456789") == std::string::npos && !n.empty())
+                    textures[std::stoi(n)].push_back(f);
+            });
         }
         // Of files with the same name in the folders of the games: this game's, else the first's, else any.
         auto best = [&](std::vector<File>& v, int first) -> const File& {

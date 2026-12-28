@@ -1,5 +1,5 @@
 ; English = ru (UTF-8, one text a line)
-Outfits = Костюмы
+Outfits Extended = Расширенный гардероб
 More outfits for Lara, beside the game's own = Новые костюмы для Лары рядом с костюмами игры
 Modded outfits = Костюмы из модов
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Вкл.: можно носить и костюмы из mods\outfits; они есть в списке ниже, там, где игра меняет костюмы, и в фоторежиме, после костюмов игры. Выкл.: только костюмы игры.

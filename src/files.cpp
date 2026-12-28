@@ -1,8 +1,6 @@
 #include "files.h"
 
 #include <cstring>
-#include <cwctype>
-#include <string>
 
 namespace files {
 namespace {

@@ -279,6 +279,71 @@ static void files_and_names() {
     bad = small_model(std::vector<uint16_t>(65, 8004));
     CHECK(packs::prepare(bad, swap, nullptr) != nullptr);
 
+    // The bones of a head: as the game's are, and all that its tables have no room for or that would never end.
+    struct Head { uint32_t bones = 2; std::vector<uint32_t> numbers = {20, 21, 14}, parents = {1, 2, ~0u}, tracks = {0, 1}; uint32_t frames = 1; };
+    const auto head = [](const Head& h) {
+        Bytes b;
+        auto u32 = [&](uint32_t v) { b.insert(b.end(), reinterpret_cast<uint8_t*>(&v), reinterpret_cast<uint8_t*>(&v) + 4); };
+        u32(0x024D5254); u32(0); u32(0); u32(h.bones);
+        b.resize(b.size() + h.bones * size_t(48));
+        u32(static_cast<uint32_t>(h.numbers.size()));
+        for (const auto* list : {&h.numbers, &h.parents}) for (const uint32_t v : *list) u32(v);
+        u32(static_cast<uint32_t>(h.tracks.size()));
+        for (const uint32_t v : h.tracks) u32(v);
+        u32(h.frames);
+        b.resize(b.size() + size_t(48) * h.tracks.size() * h.frames);
+        u32(0); u32(0);
+        return b;
+    };
+    const auto refused = [&](const Head& h) { Bytes b = head(h); return packs::prepare(b, {}, nullptr) != nullptr; };
+    CHECK(!refused({}) && !refused({.frames = 5}));
+    CHECK(!refused({.numbers = {20, 21, 14, ~0u}, .parents = {1, 2, ~0u, 99}}));      // (a node that nothing uses)
+    CHECK(refused({.bones = 4}) && refused({.frames = 0}));
+    CHECK(refused({.numbers = {20, 0x10000000, 14}}) && refused({.numbers = {20, 128, 14}}) && !refused({.numbers = {20, 127, 14}}));
+    CHECK(refused({.parents = {0, 2, ~0u}}) && refused({.parents = {1, 0, ~0u}}));    // its own parent, and a ring
+    CHECK(refused({.parents = {1, ~0u, ~0u}}) && refused({.tracks = {0, 3}}));
+    Head many = {.bones = 32};
+    many.numbers.assign(33, 30); many.parents.assign(33, 32); many.numbers[32] = 0;
+    CHECK(!refused(many));
+    many.bones = 33;
+    CHECK(refused(many));
+
+    // A material that draws more than the model has: only that.
+    const auto material = [](int32_t first, int32_t much) {
+        Bytes b = small_model({8001});
+        int32_t m[11] = {0, 0, 0, 0, 0, first, much, 0, 3, 3, 0};
+        const uint32_t one = 1;
+        memcpy(&b[4], &one, 4);
+        b.insert(b.begin() + 8, reinterpret_cast<uint8_t*>(m), reinterpret_cast<uint8_t*>(m + 11));
+        return b;
+    };
+    struct Draws { int32_t first, much, then, some; };
+    for (const auto& [first, much, then, some] : {Draws{0, 3, 0, 3}, {1, 2, 1, 2}, {0, 4, 0, 3}, {2, 0x7FFFFFFF, 2, 1}, {-1, 3, 0, 0}, {0, -3, 0, 0}, {4, 3, 0, 0}}) {
+        Bytes b = material(first, much);
+        CHECK(!packs::prepare(b, {}, nullptr) && b == material(then, some));
+    }
+
+    // Textures that the game would not take, or that are more than it has room for.
+    const auto texture = [](const Bytes& b) { const fs::path file = L"textures\\a.dds"; put(file, b); return packs::check_texture(file); };
+    Bytes dds = picture(1);
+    CHECK(!texture(dds));
+    dds.resize(1u << 20);
+    CHECK(!texture(dds));
+    dds.push_back(0);
+    CHECK(texture(dds));
+    dds = picture(1);
+    dds[80] = 0;
+    CHECK(texture(dds));
+
+    // A folder that cannot be read to its end is said, and what is beside it is there.
+    const fs::path deep = fs::absolute(L"deep");
+    put(deep / L"p" / L"A" / L"z.TRM", small_model({1}));
+    std::wstring far_away = L"\\\\?\\" + (deep / L"p" / L"A" / L"n").wstring();
+    CreateDirectoryW(far_away.c_str(), nullptr);
+    for (int i = 0; i < 2; ++i) CreateDirectoryW((far_away += L"\\" + std::wstring(150, L'x')).c_str(), nullptr);
+    const packs::Library near_by = packs::scan({deep / L"p"}, 1, deep / L"none");
+    CHECK(near_by.outfits.size() == 1 && near_by.notes.size() == 1 && near_by.notes[0].ends_with("it cannot be read to its end"));
+
     // A texture that is nowhere: the nearest of the same model, of the pack or of the game.
     const fs::path t = L"missing";
     put(t / L"1" / L"ITEM" / L"OUTFIT_TR1_CLASSIC.TRM", small_model({8004}));
@@ -1156,7 +1221,7 @@ static void on_the_game(const wchar_t* dll, const std::wstring& part, const wcha
         put(mine / L"Gamma" / L"8005.DDS", picture(0x33));
         put(mine / L"Gamma" / L"8011.DDS", picture(0x33));
     }
-    std::ofstream(mine / L"worn.txt") << "Beta/OUTFIT_BETA_COAT\r\n";
+    std::ofstream(mine / L"worn.txt") << "Beta/OUTFIT_BETA_COAT\r\non\r\n";
     // Which textures the game has: only their names.
     for (int g : {1, g_number})
         if (!fs::exists(here / std::to_wstring(g) / L"TEX"))

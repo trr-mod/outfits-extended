@@ -49,8 +49,8 @@ Library scan(const std::vector<fs::path>& folders, int game, const fs::path& ite
 bool is_part(const std::string& name);       // is this one of Lara's own models, which a pack may have its own of?
 
 std::vector<uint8_t> read(const fs::path&);  // empty if it cannot be
-// Checks a model all through (the game's loader checks nothing) and puts the pack's textures in: `ids` gets the numbers it
-// uses. Null if it is good, else what is wrong with it.
+// Checks a model all through (the game's loader checks nothing), mends what can be, and puts the pack's textures in: `ids` gets the
+// numbers it uses. Null if it is good, else what is wrong with it.
 const char* prepare(std::vector<uint8_t>& trm, const std::map<int, int>& textures, std::vector<uint16_t>* ids);
 const char* check_texture(const fs::path&);  // null if the game can load it
 

@@ -3,14 +3,14 @@ SHELL := cmd.exe
 CXX   := x86_64-w64-mingw32-clang++
 FLAGS := -std=c++20 -O2 -Wall -Wextra -fms-extensions -DUNICODE -D_UNICODE -MMD -MP
 LINK  := -static -s -Wl,--gc-sections,--no-insert-timestamp
-LIBS  := -lversion -lgdiplus -lgdi32 -luser32
+LIBS  := -luser32
 SRC   := $(patsubst src/%.cpp,build/obj/src/%.o,$(wildcard src/*.cpp))
 
 .PHONY: all tests
-all: dist/1/mods/outfits.dll
+all: dist/1/mods/outfits-extended.dll
 tests: all build/tests/outfits_test.exe build/tests/loaded_test.exe
 
-dist/1/mods/outfits.dll: $(SRC) build/obj/src/outfits.rc.o
+dist/1/mods/outfits-extended.dll: $(SRC) build/obj/src/outfits.rc.o
 	$(CXX) -shared $(LINK) -o $@ $^ $(LIBS)
 build/tests/loaded_test.exe build/tests/outfits_test.exe: LINK += -municode
 build/tests/outfits_test.exe: $(SRC)

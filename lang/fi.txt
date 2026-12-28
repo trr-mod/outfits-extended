@@ -1,5 +1,5 @@
 ; English = fi (UTF-8, one text a line)
-Outfits = Asut
+Outfits Extended = Laajennettu vaatekaappi
 More outfits for Lara, beside the game's own = Lisää asuja Laralle pelin omien rinnalle
 Modded outfits = Modiasut
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Päällä: myös kansion mods\outfits asuja voi käyttää; ne ovat alla olevassa luettelossa, pelin omassa asunvaihdossa ja kuvaustilassa pelin omien jälkeen. Pois: vain pelin omat.

@@ -1,5 +1,5 @@
 ; English = da (UTF-8, one text a line)
-Outfits = Dragter
+Outfits Extended = Udvidet garderobe
 More outfits for Lara, beside the game's own = Flere dragter til Lara ved siden af spillets egne
 Modded outfits = Moddede dragter
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Til: dragterne i mods\outfits kan også bæres; de er på listen nedenfor, dér hvor spillet skifter dragter, og i fototilstand, efter spillets egne. Fra: kun spillets egne.

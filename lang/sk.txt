@@ -1,5 +1,5 @@
 ; English = sk (UTF-8, one text a line)
-Outfits = Oblečenie
+Outfits Extended = Rozšírený šatník
 More outfits for Lara, beside the game's own = Ďalšie oblečenie pre Laru vedľa toho z hry
 Modded outfits = Oblečenie z modov
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Zapnuté: dá sa nosiť aj oblečenie z priečinka mods\outfits; je v zozname nižšie, tam, kde sa v hre mení oblečenie, a vo fotorežime, za oblečením z hry. Vypnuté: len oblečenie z hry.

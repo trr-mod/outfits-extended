@@ -3,9 +3,9 @@
 #include <windows.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cstring>
 #include <optional>
+#include <utility>
 
 #include "games.h"
 #include "wear.h"
@@ -26,11 +26,10 @@ Fn g_set_outfit = nullptr, g_wardrobe = nullptr, g_photo_frame = nullptr, g_phot
    g_photo_apply = nullptr;
 
 bool g_ready = false;                    // the lists can have them
-std::atomic<bool> g_offered{false};      // the player wants them there
-std::atomic<int> g_picked{0};            // one of the game's chosen elsewhere, while photo mode is open
+bool g_offered = false;                  // the player wants them there
+int g_picked = 0;                        // one of the game's chosen elsewhere, while photo mode is open
 std::vector<std::string> g_names;        // (not changed any more once the lists have them: the game is given pointers to them)
-std::atomic<bool> g_sync{false};         // chosen elsewhere: photo mode's list is to show it
-// All the rest only on the game's thread.
+bool g_sync = false;                     // chosen elsewhere: photo mode's list is to show it
 bool g_listed = false;                   // the lists have them now
 int g_which = 0;                         // of ours
 bool g_in_list = false;                  // one of the lists runs: what it chooses is the player's choice
@@ -216,13 +215,13 @@ int64_t photo_frame(int64_t a, int64_t b, int64_t c, int64_t d) {
         if (g_before) row(g_game->photo_defaults, tomb::ROW_VALUE) = photo_value();      // (the game has just set it to its own)
         g_sync = true;
     }
-    if (const int n = g_picked.exchange(0); n && wear::ready(n)) {      // as the game does it here
+    if (const int n = std::exchange(g_picked, 0); n && wear::ready(n)) {      // as the game does it here
         g_lent = n;
         wear::put_on(false);
         outfit() = n;
         g_set_outfit(0, 0, 0, 0);
     }
-    if (g_sync.exchange(false)) row(g_game->photo_rows, tomb::ROW_VALUE) = photo_value();
+    if (std::exchange(g_sync, false)) row(g_game->photo_rows, tomb::ROW_VALUE) = photo_value();
     const bool was = wear::is_on();
     const int chosen = wear::chosen();
     int64_t r;

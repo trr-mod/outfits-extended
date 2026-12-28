@@ -1,5 +1,5 @@
 ; English = pl (UTF-8, one text a line)
-Outfits = Stroje
+Outfits Extended = Rozszerzona garderoba
 More outfits for Lara, beside the game's own = Więcej strojów dla Lary, obok tych z gry
 Modded outfits = Stroje z modów
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Wł.: można nosić także stroje z mods\outfits; są na liście poniżej, tam, gdzie gra zmienia stroje, i w trybie foto, po strojach z gry. Wył.: tylko stroje z gry.

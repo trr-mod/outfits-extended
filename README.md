@@ -1,4 +1,4 @@
-# Outfits
+# Outfits Extended
 
 Change Lara's outfit whenever you like in **Tomb Raider I-III Remastered**. She can wear:
 
@@ -19,9 +19,9 @@ Version 1.0.0. For the Steam build 25209630 of the game, on Windows. Outfits are
 You need [TR Mod Loader](../../../tr-mod-loader) **1.0.0 or later** first. Then, with the game closed:
 
 1. Download the zip from [Releases](../../releases/latest) and extract it anywhere but in the game's folder.
-2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III. `outfits.dll` ends up
+2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III. `outfits-extended.dll` ends up
    in `mods`.
-3. Start the game, press F11, open **Loader and mods** and switch on `outfits.dll`.
+3. Start the game, press F11, open **Loader and mods** and switch on `outfits-extended.dll`.
 4. Start the game again.
 
 ## Add outfits
@@ -45,7 +45,8 @@ only for II and III.
   same names and numbers, even the game's: each uses its own.
 - A `.TRM` file right in the pack's folder is an outfit, whatever its name.
 - A pack with only textures becomes a variant of the game's outfit those textures belong to.
-- Hands, holsters, head and hair of a pack are seen only with its own outfits. Other things (weapons to pick up, medipacks, enemies) are ignored.
+- A pack can also have hands (bare or with gloves), holsters, a head and hair of its own: they are seen only with its own outfits, and for what it does
+  not have Lara keeps the game's. Other things (weapons to pick up, medipacks, enemies) are ignored.
 - An outfit is called like its file, or like the pack's folder if the file has the name of one of the game's. The numbers that websites add to the
   folder's name are left out.
 - A model that lacks half of its textures or more is not used. If it lacks only some, the nearest ones take their place. `loader.log` says which
@@ -55,9 +56,9 @@ only for II and III.
 
 ## Use
 
-Press F11 and open the page **Outfits**:
+Press F11 and open the page **Outfits Extended**:
 
-<p align="center"><img src="docs/page.gif" width="560" alt="The page Outfits: going through the list, with two added outfits at the end"></p>
+<p align="center"><img src="docs/page.gif" width="560" alt="The page Outfits Extended: going through the list, with two added outfits at the end"></p>
 
 | Setting | |
 |---|---|
@@ -100,7 +101,7 @@ corrections are welcome.
 
 All you need is PowerShell 7.
 
-    .\build.ps1          # makes outfits.dll in dist\1\mods, dist\2\mods and dist\3\mods
+    .\build.ps1          # makes outfits-extended.dll in dist\1\mods, dist\2\mods and dist\3\mods
     .\build.ps1 -Test    # makes it and runs the tests
 
 The compiler is the one of `tr-mod-loader`, if that repository is in the folder beside this one and already has it. Otherwise it is downloaded

@@ -1,5 +1,5 @@
 ; English = hu (UTF-8, one text a line)
-Outfits = Öltözékek
+Outfits Extended = Bővített ruhatár
 More outfits for Lara, beside the game's own = További öltözékek Larának a játékéi mellé
 Modded outfits = Modos öltözékek
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Be: a(z) mods\outfits mappában lévő öltözékek is viselhetők; ott vannak az alábbi listában, a játék öltözékváltójában és a fotó módban, a játék sajátjai után. Ki: csak a játék sajátjai.

@@ -1,5 +1,5 @@
 ; English = tr (UTF-8, one text a line)
-Outfits = Kıyafetler
+Outfits Extended = Genişletilmiş Gardırop
 More outfits for Lara, beside the game's own = Lara için oyundakilerin yanında yeni kıyafetler
 Modded outfits = Modlu kıyafetler
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Açık: mods\outfits içindeki kıyafetler de giyilebilir; aşağıdaki listede, oyunun kıyafet değiştirdiği yerde ve fotoğraf modunda, oyunun kendi kıyafetlerinden sonra yer alır. Kapalı: yalnızca oyunun kendi kıyafetleri.
