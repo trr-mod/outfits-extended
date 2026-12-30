@@ -1,43 +1,45 @@
-# Outfits Extended
+# TRR Mod: Outfits Extended
 
-Change Lara's outfit whenever you like in **Tomb Raider I-III Remastered**. She can wear:
-
-- **all of the game's outfits**, also those you have not unlocked yet: there is nothing to add for this;
-- **new outfits**, without replacing the game's: each pack has a folder of its own, and its outfits are also in the lists of the game and of photo
-  mode, after the original ones.
-
-A mod for [TR Mod Loader](https://github.com/trr-mod/loader).
+Change Lara's outfit at any time in **Tomb Raider I-III Remastered**. Wear every outfit in the game, including the ones you have not unlocked
+yet, and add new outfit packs beside them without replacing any game file. Each saved game remembers its own outfit. Requires
+[TRR Mod: Loader](https://github.com/trr-mod/loader).
 
 <p align="center"><img src="docs/outfits.gif" width="560" alt="Lara changing outfit at the press of a key in The Great Wall"></p>
 
-Version 1.0.0. For the Steam build 25209630 of the game, on Windows. Outfits are seen with the remastered graphics.
+Version 1.0.0. For the Steam version of the game on Windows (build 25209630). Outfits show with the new graphics only, not with the classic ones.
 
 **[Download](https://github.com/trr-mod/outfits-extended/releases/latest)** · [Install](#install) · [Add outfits](#add-outfits) · [Use](#use) · [Saved games](#outfits-and-saved-games) · [Limits](#limits)
 
+## What it does
+
+- **All of the game's outfits**, including the ones you have not unlocked yet. There is nothing to download for this.
+- **New outfits beside the game's**, not in their place: each pack has a folder of its own, and its outfits are also in the game's own lists
+  and in photo mode, after the original ones.
+- **An outfit for each saved game**, or always the same one if you prefer.
+
 ## Install
 
-You need [TR Mod Loader](https://github.com/trr-mod/loader) **1.0.0 or later** first. Then, with the game closed:
+You need [TRR Mod: Loader](https://github.com/trr-mod/loader) **1.0.0 or later** installed first. Then, with the game closed:
 
-1. Download the zip from [Releases](https://github.com/trr-mod/outfits-extended/releases/latest) and extract it anywhere but in the game's folder.
-2. Copy what is in `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II, `dist\3` into `3` for III.
-   `outfits-extended.dll` ends up
-   in `mods`.
-3. Start the game, press F11, open **Loader and mods** and switch on `outfits-extended.dll`.
-4. Start the game again.
+1. Download the zip from [Releases](https://github.com/trr-mod/outfits-extended/releases/latest) and extract it anywhere outside the game's folder.
+2. Copy the contents of `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II and `dist\3` into `3` for III: you only
+   need the games you play. `outfits-extended.dll` ends up in their `mods` folder.
+3. Start the game, press **F11**, open **Loader and mods** and switch on `outfits-extended.dll`.
+4. Restart the game.
 
 ## Add outfits
 
-Put each pack, as you downloaded and extracted it, in a folder inside `1\mods\outfits`:
+Extract each pack you download into a folder of its own inside `1\mods\outfits`:
 
     1\mods\outfits\Home Outfit\1\ITEM\OUTFIT_TR2_GYM.TRM
     1\mods\outfits\My outfit\OUTFIT_RED.TRM
     1\mods\outfits\My outfit\8004.DDS
 
-Start the game again, and they are in the list. Those in `1\mods\outfits` are for all three games; those in `2\mods\outfits` and `3\mods\outfits`
+Restart the game, and they are in the list. Those in `1\mods\outfits` are for all three games; those in `2\mods\outfits` and `3\mods\outfits`
 only for II and III.
 
 > [!IMPORTANT]
-> Do **not** copy packs into `ITEM` and `TEX`, as their instructions say: there they would replace the game's files.
+> Do **not** copy packs into the game's `ITEM` and `TEX` folders, even though their instructions say so: there they would replace the game's files.
 
 <details>
 <summary><b>Which packs work, and how they are named</b></summary>
@@ -58,7 +60,7 @@ only for II and III.
 
 ## Use
 
-Press F11 and open the page **Outfits Extended**:
+Press F11 and open the **Outfits Extended** page:
 
 <p align="center"><img src="docs/page.gif" width="560" alt="The page Outfits Extended: going through the list, with two added outfits at the end"></p>
 
@@ -68,7 +70,7 @@ Press F11 and open the page **Outfits Extended**:
 | Outfit | what Lara wears: first the 44 of the game, then those you added |
 | Always the same outfit | off, each saved game has its own outfit; on, Lara always wears the one you chose |
 | Hands | as in the game, with gloves or bare, with the outfits you added |
-| Next outfit, Previous outfit | keys that change outfit while you play, through the whole list and round again; there are none at first |
+| Next outfit, Previous outfit | keys that change outfit while you play, through the whole list and round again; none by default |
 
 The outfits you added are also at the end of the list where the game changes outfits, and of the one in **photo mode**, with "(Mod)" after the name.
 From the first outfit, go back once to find the last.
@@ -82,7 +84,7 @@ outfits and achievements of the challenges are earned as always.
 - The outfit goes on from one level to the next, until the level gives her another one (such as the wetsuit) or you start a new game.
 - With **Always the same outfit** on, the one you chose stays in all games.
 
-**Your saved games are never opened nor changed**, and they work without the mod too. Which outfit goes with which saved game is written in
+**Your saved games are never opened or changed**, and they work without the mod too. Which outfit goes with which saved game is written in
 `mods\outfits\saves.txt`. If you remove a pack, the games saved with it have the game's outfit.
 
 ## Limits
@@ -93,8 +95,8 @@ outfits and achievements of the challenges are earned as always.
 
 ## Languages
 
-The mod speaks the 20 languages of the game and follows the one chosen there. The translations have not been reviewed by native speakers yet:
-corrections are welcome.
+The mod is available in the game's 20 languages and follows the one chosen in the game's options. The translations have not been reviewed by
+native speakers yet: corrections are welcome.
 
 ## For developers
 

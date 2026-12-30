@@ -1,6 +1,6 @@
 ; English = fr (UTF-8, one text a line)
 Outfits Extended = Garde-robe étendue
-More outfits for Lara, beside the game's own = D'autres tenues pour Lara, à côté de celles du jeu
+More outfits for Lara, beside the game's own = D'autres tenues pour Lara, en plus de celles du jeu
 Modded outfits = Tenues moddées
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Activé : les tenues de mods\outfits peuvent aussi être portées ; elles sont dans la liste ci-dessous, là où le jeu change de tenue et dans le mode photo, après celles du jeu. Désactivé : seulement celles du jeu.
 Outfit = Tenue

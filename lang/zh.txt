@@ -6,7 +6,7 @@ On: the outfits in mods\outfits can be worn too; they are in the list below, whe
 Outfit = 所穿服装
 What she wears: any of the game's outfits, also those you do not have yet, or a modded one. They are seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = 劳拉穿什么：游戏的任何一套服装（包括尚未获得的），或模组服装。使用重制版画面时可见。新的服装放入 mods\outfits 文件夹，游戏启动时会列出。
 Always the same outfit = 始终穿同一套服装
-On: she wears the outfit you chose whatever saved game is loaded. Off: each saved game has its own, the one she wore when it was saved. = 开：无论载入哪个存档，劳拉都穿着所选的服装。关：每个存档都有自己的服装，即保存时她所穿的那一套。
+On: she wears the outfit you chose whatever saved game is loaded. Off: each saved game has its own, the one she wore when it was saved. = 开启：无论载入哪个存档，劳拉都穿着所选的服装。关闭：每个存档都有自己的服装，即保存时她所穿的那一套。
 As in the game = 与游戏相同
 Hands = 双手
 With gloves = 戴手套

@@ -10,7 +10,7 @@ On: she wears the outfit you chose whatever saved game is loaded. Off: each save
 As in the game = Wie im Spiel
 Hands = Hände
 With gloves = Mit Handschuhen
-Bare = Bloß
+Bare = Ohne Handschuhe
 Gloves or not with the modded outfits. As in the game: like the outfit she would have on. = Handschuhe oder keine bei den Mod-Outfits. Wie im Spiel: wie beim Outfit, das sie sonst tragen würde.
 Next outfit = Nächstes Outfit
 Previous outfit = Vorheriges Outfit
