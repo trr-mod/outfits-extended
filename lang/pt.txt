@@ -1,10 +1,10 @@
 ; English = pt (UTF-8, one text a line)
 Outfits Extended = Guarda-roupa ampliado
-More outfits for Lara, beside the game's own = Mais trajes para Lara, ao lado dos do jogo
+More outfits for Lara, beside the game's own = Mais trajes para Lara, além dos do jogo
 Modded outfits = Trajes de mods
 On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Ligado: os trajes em mods\outfits também podem ser usados; estão na lista abaixo, onde o jogo troca de traje e no modo foto, depois dos do jogo. Desligado: só os do jogo.
 Outfit = Traje
-What she wears: any of the game's outfits, also those you do not have yet, or a modded one. They are seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = O que Lara usa: qualquer traje do jogo, mesmo os que você ainda não tem, ou um de mod. Aparecem com os gráficos remasterizados. Os novos vão para a pasta mods\outfits e aparecem ao iniciar o jogo.
+What she wears: any of the game's outfits, including those you have not unlocked yet, or a modded one. Outfits are shown only with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = O que Lara usa: qualquer traje do jogo, mesmo os que você ainda não desbloqueou, ou um de mod. Os trajes só aparecem com os gráficos remasterizados. Os novos vão na pasta mods\outfits e são listados ao iniciar o jogo.
 Always the same outfit = Sempre o mesmo traje
 On: she wears the outfit you chose whatever saved game is loaded. Off: each saved game has its own, the one she wore when it was saved. = Ligado: Lara usa o traje escolhido, seja qual for o jogo salvo carregado. Desligado: cada jogo salvo tem o seu, o que ela usava ao salvar.
 As in the game = Como no jogo

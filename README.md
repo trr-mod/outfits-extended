@@ -1,45 +1,55 @@
 # TRR Mod: Outfits Extended
 
 Change Lara's outfit at any time in **Tomb Raider I-III Remastered**. Wear every outfit in the game, including the ones you have not unlocked
-yet, and add new outfit packs beside them without replacing any game file. Each saved game remembers its own outfit. Requires
+yet, and add new outfit packs alongside them without replacing any game file. Each saved game remembers its own outfit. Requires
 [TRR Mod: Loader](https://github.com/trr-mod/loader).
 
 <p align="center"><img src="docs/outfits.gif" width="560" alt="Lara changing outfit at the press of a key in The Great Wall"></p>
 
-Version 1.1.0. For the Steam and GOG versions of the game on Windows (Steam build 25209630, GOG build 60089001912254513). Outfits show with the new graphics only, not with the classic ones.
+Version 1.1.1. For the Steam and GOG versions of the game on Windows (Steam build 25209630, GOG build 60089001912254513). Other versions, such as the one from the
+Epic Games Store, are not supported yet. Outfits are shown with the new graphics only, not with the classic ones.
 
 **[Download](https://github.com/trr-mod/outfits-extended/releases/latest)** · [Install](#install) · [Add outfits](#add-outfits) · [Use](#use) · [Saved games](#outfits-and-saved-games) · [Limits](#limits)
 
 ## What it does
 
-- **All of the game's outfits**, including the ones you have not unlocked yet. There is nothing to download for this.
-- **New outfits beside the game's**, not in their place: each pack has a folder of its own, and its outfits are also in the game's own lists
-  and in photo mode, after the original ones.
+- **All of the game's outfits**, including the ones you have not unlocked yet. There is nothing extra to download for this.
+- **New outfits alongside the game's own**, not instead of them: each pack has a folder of its own, and its outfits also appear in the game's
+  own outfit lists and in photo mode, after the original ones.
 - **An outfit for each saved game**, or always the same one if you prefer.
+- **Keys for the next and the previous outfit**, to change while you play.
+- **Your saved games are never opened or changed**, and they work without the mod too.
 
 ## Install
 
-You need [TRR Mod: Loader](https://github.com/trr-mod/loader) **1.1.0 or later** installed first. Then, with the game closed:
+You need [TRR Mod: Loader](https://github.com/trr-mod/loader) **1.1.0 or later** installed first. The steps are the same for Steam and GOG. With the game closed:
 
 1. Download the zip from [Releases](https://github.com/trr-mod/outfits-extended/releases/latest) and extract it anywhere outside the game's folder.
-2. Copy the contents of `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II and `dist\3` into `3` for III: you only
-   need the games you play. `outfits-extended.dll` ends up in their `mods` folder.
+2. Copy the contents of `dist\1` into the game's folder `1` for Tomb Raider I, `dist\2` into `2` for II and `dist\3` into `3` for III. You only
+   need to do this for the games you play. `outfits-extended.dll` ends up in their `mods` folder.
 3. Start the game, press **F11**, open **Loader and mods** and switch on `outfits-extended.dll`.
 4. Restart the game.
 
+| | |
+|---|---|
+| **Update** | With the game closed, copy the new `outfits-extended.dll` over the old one in each `mods` folder. Your settings are kept. If you are coming from 1.0.0, update the loader to 1.1.0 first. |
+| **Switch it off** | Press F11, open **Loader and mods**, switch off `outfits-extended.dll` and restart the game. |
+| **Uninstall** | With the game closed, delete `outfits-extended.dll` from the `mods` folders. Your settings are in `mods\outfits_extended.ini`, and your packs and the list of outfits for your saved games in the folder `mods\outfits`: delete them too if you do not want to keep them. Your saved games are not changed. |
+
 ## Add outfits
 
-Extract each pack you download into a folder of its own inside `1\mods\outfits`:
+The mod works on its own with the game's outfits; no pack is included. To add more, extract each pack you download into a folder of its own
+inside `1\mods\outfits`:
 
     1\mods\outfits\Home Outfit\1\ITEM\OUTFIT_TR2_GYM.TRM
     1\mods\outfits\My outfit\OUTFIT_RED.TRM
     1\mods\outfits\My outfit\8004.DDS
 
-Restart the game, and they are in the list. Those in `1\mods\outfits` are for all three games; those in `2\mods\outfits` and `3\mods\outfits`
-only for II and III.
+Restart the game, and they are in the list. Packs in `1\mods\outfits` are for all three games; packs in `2\mods\outfits` and `3\mods\outfits`
+are only for II and III.
 
 > [!IMPORTANT]
-> Do **not** copy packs into the game's `ITEM` and `TEX` folders, even though their instructions say so: there they would replace the game's files.
+> Do **not** copy packs into the game's `ITEM` and `TEX` folders, even if their instructions say so: there they would replace the game's files.
 
 <details>
 <summary><b>Which packs work, and how they are named</b></summary>
@@ -48,11 +58,10 @@ only for II and III.
   same names and numbers, even the game's: each uses its own.
 - A `.TRM` file right in the pack's folder is an outfit, whatever its name.
 - A pack with only textures becomes a variant of the game's outfit those textures belong to.
-- A pack can also have hands (bare or with gloves), holsters, a head and hair of its own: they are seen only with its own outfits, and for
-  what it does
-  not have Lara keeps the game's. Other things (weapons to pick up, medipacks, enemies) are ignored.
-- An outfit is called like its file, or like the pack's folder if the file has the name of one of the game's. The numbers that websites add to the
-  folder's name are left out.
+- A pack can also have its own hands (bare or with gloves), holsters, head and hair: they are used only with its own outfits, and for what the
+  pack does not have, Lara keeps the game's. Other things in a pack (weapons to pick up, medipacks, enemies) are ignored.
+- An outfit is named after its file, or after the pack's folder if the file has the name of one of the game's outfits. The numbers that websites
+  add to the folder's name are left out.
 - A model that lacks half of its textures or more is not used. If it lacks only some, the nearest ones take their place. `loader.log` says which
   files were left out or mended, and why.
 
@@ -67,31 +76,32 @@ Press F11 and open the **Outfits Extended** page:
 | Setting | |
 |---|---|
 | Modded outfits | on, the outfits you added are in the lists and can be worn; off, there are only the game's |
-| Outfit | what Lara wears: first the 44 of the game, then those you added |
+| Outfit | what Lara wears: first the 44 outfits of the game, then those you added |
 | Always the same outfit | off, each saved game has its own outfit; on, Lara always wears the one you chose |
-| Hands | as in the game, with gloves or bare, with the outfits you added |
+| Hands | as in the game, with gloves or bare, for the outfits you added |
 | Next outfit, Previous outfit | keys that change outfit while you play, through the whole list and round again; none by default |
 
 The outfits you added are also at the end of the list where the game changes outfits, and of the one in **photo mode**, with "(Mod)" after the name.
-From the first outfit, go back once to find the last.
+From the first outfit, go back once to reach the last.
 
-The outfits you have not unlocked stay locked in the game's own lists: to wear them use F11 or the keys. The mod unlocks nothing in the game, and the
-outfits and achievements of the challenges are earned as always.
+The outfits you have not unlocked stay locked in the game's own lists: to wear them, use the F11 page or the two keys. The mod unlocks nothing in
+the game: the outfits and achievements of the challenges are earned as always.
 
 ## Outfits and saved games
 
 - Each saved game has its own outfit: load it, and Lara wears what she had on when you saved.
-- The outfit goes on from one level to the next, until the level gives her another one (such as the wetsuit) or you start a new game.
+- The outfit carries over from one level to the next, until the level gives her another one (such as the wetsuit) or you start a new game.
 - With **Always the same outfit** on, the one you chose stays in all games.
 
 **Your saved games are never opened or changed**, and they work without the mod too. Which outfit goes with which saved game is written in
-`mods\outfits\saves.txt`. If you remove a pack, the games saved with it have the game's outfit.
+`mods\outfits\saves.txt`. If you remove a pack, the games saved with one of its outfits go back to the game's outfit.
 
 ## Limits
 
-- The textures must be like the game's: DDS BC7, 512 × 512, with at least 6 mipmaps.
-- A level can have 383 textures at most. If there is no room for the outfit, Lara keeps the one the level gives her and the menu says so.
-- With an outfit you added, the hair moves round the body of the game's outfit below it: with very different shapes it can go through.
+- The textures of a pack must be like the game's: DDS in BC7 format, 512 × 512, with at least 6 mipmaps.
+- A level can hold 383 textures at most. If there is no room for the outfit, Lara keeps the one the level gives her and the menu says so.
+- With an outfit you added, the hair moves around the body of the game outfit underneath it: with a very different shape, the hair can pass
+  through the new one.
 
 ## Languages
 

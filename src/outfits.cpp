@@ -17,7 +17,7 @@
 #include "saves.h"
 #include "wear.h"
 
-TRML_MOD("outfits_extended", "Outfits Extended", "1.1.0", "TRR Mod", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3,
+TRML_MOD("outfits_extended", "Outfits Extended", "1.1.1", "TRR Mod", TRML_GAME_TR1 | TRML_GAME_TR2 | TRML_GAME_TR3,
          TRML_BUILD_STEAM | TRML_BUILD_GOG)
 
 namespace fs = std::filesystem;
@@ -202,7 +202,7 @@ bool mod_init(trml::Mod& mod) {
     r.flags = TRML_SESSION;              // (the loader would keep its number)
     r.id = "outfit";
     r.label = "Outfit";
-    r.desc = "What she wears: any of the game's outfits, also those you do not have yet, or a modded one. They are seen with the remastered graphics. "
+    r.desc = "What she wears: any of the game's outfits, including those you have not unlocked yet, or a modded one. Outfits are shown only with the remastered graphics. "
              "New ones go in the folder mods\\outfits and are listed when the game starts.";
     r.options = names.data();
     r.option_count = static_cast<int32_t>(names.size());

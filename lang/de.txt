@@ -2,9 +2,9 @@
 Outfits Extended = Erweiterte Outfits
 More outfits for Lara, beside the game's own = Weitere Outfits für Lara, neben denen des Spiels
 Modded outfits = Mod-Outfits
-On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Ein: auch die Outfits in mods\outfits können getragen werden; sie stehen in der Liste unten, dort, wo das Spiel Outfits wechselt, und im Fotomodus, nach denen des Spiels. Aus: nur die des Spiels.
+On: the outfits in mods\outfits can be worn too; they are in the list below, where the game changes outfits and in photo mode, after the game's own. Off: only the game's own. = Ein: Auch die Outfits in mods\outfits können getragen werden; sie stehen in der Liste unten, dort, wo das Spiel Outfits wechselt, und im Fotomodus, nach denen des Spiels. Aus: nur die des Spiels.
 Outfit = Outfit
-What she wears: any of the game's outfits, also those you do not have yet, or a modded one. They are seen with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Was Lara trägt: jedes Outfit des Spiels, auch noch nicht freigeschaltete, oder eines aus einer Mod. Zu sehen mit der Remaster-Grafik. Neue kommen in den Ordner mods\outfits und erscheinen beim Start des Spiels.
+What she wears: any of the game's outfits, including those you have not unlocked yet, or a modded one. Outfits are shown only with the remastered graphics. New ones go in the folder mods\outfits and are listed when the game starts. = Was Lara trägt: jedes Outfit des Spiels, auch noch nicht freigeschaltete, oder eines aus einer Mod. Outfits sind nur mit der Remaster-Grafik zu sehen. Neue kommen in den Ordner mods\outfits und erscheinen beim Start des Spiels.
 Always the same outfit = Immer dasselbe Outfit
 On: she wears the outfit you chose whatever saved game is loaded. Off: each saved game has its own, the one she wore when it was saved. = Ein: Lara trägt das gewählte Outfit, egal welcher Spielstand geladen wird. Aus: Jeder Spielstand hat sein eigenes, das sie beim Speichern trug.
 As in the game = Wie im Spiel
