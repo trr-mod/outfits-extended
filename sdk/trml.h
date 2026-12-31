@@ -33,12 +33,18 @@
 extern "C" {
 #endif
 
-#define TRML_API 7u   // 2: views, value_text; 3: hook; 4: text, all languages; 5: set_desc; 6: the page's desc in set_desc, a page in the page;
-                      // 7: classic, write, box
+#define TRML_API 8u   // 2: views, value_text; 3: hook; 4: text, all languages; 5: set_desc; 6: the page's desc in set_desc, a page in the page;
+                      // 7: classic, write, box; 8: builds, build, hook_kept, a hook where the game first reads through rip
 
 typedef struct TrmlMod TrmlMod;   // the mod itself, as the loader knows it
 
 enum { TRML_GAME_TR1 = 1, TRML_GAME_TR2 = 2, TRML_GAME_TR3 = 4 };
+// Since TRML_API 8: where the game is from. Steam's and GOG's are built from the same source, but they are not the same files: what is at
+// an address in the DLL of one is at another address in the other's. What the structures look like is the same in both. A mod that goes
+// by addresses has them for each build it is made for, and asks TrmlHost.build which one runs.
+enum { TRML_BUILD_STEAM = 1, TRML_BUILD_GOG = 2 };
+// Since TRML_API 8, for TrmlHost.hook_kept: what the hooked function gives back. Nothing; a whole number or a pointer; a float or a double.
+enum { TRML_RESULT_NONE = 0, TRML_RESULT_INT = 1, TRML_RESULT_FLOAT = 2 };
 
 enum {                    // TrmlRow.kind, and what its value means
     TRML_TOGGLE = 0,      // 0 off, 1 on
@@ -75,6 +81,8 @@ typedef struct TrmlModInfo {
     const char* version;
     const char* author;
     uint32_t games;         // TRML_GAME_* bits
+    uint32_t builds;        // since TRML_API 8: TRML_BUILD_* bits, those it is made for; on another one the loader does not start it.
+                            // A mod of an older api is for Steam's only
 } TrmlModInfo;
 
 typedef struct TrmlRow {
@@ -170,6 +178,8 @@ typedef struct TrmlHost {
     // trml_mod_init. The function's first size bytes (5 to 16, whole instructions that do not depend on where they are)
     // must equal expect: 0 = they do not (another mod was there first), and nothing was changed. The hook stays until the
     // game ends, also when the mod is off or has failed: fn then has to call *original.
+    // since TRML_API 8 the very first instruction may read through rip, if it is a mov or a lea of a 64-bit register
+    // (7 bytes: 48 or 4C, 8B or 8D, the register, the distance): *original reads the same place.
     int (*hook)(TrmlMod*, uint32_t rva, const uint8_t* expect, int32_t size, const void* fn, void** original);
     // since TRML_API 4
     // An English text of the mod in the language now, for what a view draws; any thread. It is valid as long as `english` is.
@@ -190,6 +200,14 @@ typedef struct TrmlHost {
     int (*write)(const TrmlFrame* frame, const TrmlText* text);
     // Draws a box as in the game's menus. alpha: 0..255, how little of what is behind it can be seen; the games have 128.
     int (*box)(const TrmlFrame* frame, const TrmlRect* rect, int32_t kind, int32_t alpha);
+    // since TRML_API 8
+    uint32_t (*build)(void);                       // TRML_BUILD_STEAM...: the game that runs; always one of the mod's TrmlModInfo.builds
+    // As hook, for an fn that is an ordinary function (C or C++): it is called, not jumped to, with the function's arguments (up to twelve),
+    // and when it returns every register that a function is free to change (rcx, rdx, r8 to r11, xmm0 to xmm5, rax) is again as the game's
+    // caller left it, but for the one with the result (TRML_RESULT_...). The game is built knowing what each of its functions leaves
+    // alone: where one does not touch a register, its caller may keep something in it across the call, and an fn that is only
+    // jumped to would lose it. hook stays for an fn written in assembly, which looks after that itself.
+    int (*hook_kept)(TrmlMod*, uint32_t rva, const uint8_t* expect, int32_t size, const void* fn, void** original, int32_t result);
 } TrmlHost;
 
 // The colours of the menu in each game, taken from its own title screen and lettering; for what a mod draws itself. 0xRRGGBB.

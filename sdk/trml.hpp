@@ -1,7 +1,7 @@
 // The mod side of trml.h for C++20. One source file of the mod includes it:
 //
 //     #include "trml.hpp"
-//     TRML_MOD("hello", "Hello", "1.0", "me", TRML_GAME_TR1)
+//     TRML_MOD("hello", "Hello", "1.0", "me", TRML_GAME_TR1, TRML_BUILD_STEAM | TRML_BUILD_GOG)
 //     static trml::Value on;
 //     bool mod_init(trml::Mod& mod) {
 //         mod.page("Hello", "Says hello");
@@ -14,6 +14,7 @@
 #include <deque>
 #include <initializer_list>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "trml.h"
@@ -42,6 +43,11 @@ inline std::deque<Handler> handlers;   // (a deque: the loader keeps pointers to
 inline void (*tick)(int) = nullptr;
 inline std::deque<Screen> screens;
 inline std::deque<Hud> huds;
+// What a function gives back, for TrmlHost.hook_kept.
+template <class F> struct Result;
+template <class R, class... A> struct Result<R(A...)> {
+    static constexpr int32_t kind = std::is_void_v<R> ? TRML_RESULT_NONE : std::is_floating_point_v<R> ? TRML_RESULT_FLOAT : TRML_RESULT_INT;
+};
 }  // namespace detail
 
 inline void log(const char* fmt, ...) {
@@ -60,6 +66,7 @@ inline bool classic() { return detail::host->classic() != 0; }    // with its ol
 inline const TrmlTheme& theme() { return *trml_theme(game()); }     // the menu's colours in it, and those it has with the old graphics
 inline const TrmlTheme& classic_theme() { return *trml_classic_theme(game()); }
 inline uint8_t* game_base() { return detail::host->game_base(); }
+inline uint32_t build() { return detail::host->build(); }        // Steam's or GOG's: TRML_BUILD_STEAM... Their addresses are not the same
 
 // The language now ("en", "it"...), and an English text of the mod in it, from its lang\*.txt (see trml.h). Only for what a
 // view draws, and for texts put together from pieces: the texts of the rows are given in English, the loader does the rest.
@@ -196,8 +203,14 @@ public:
         if (h.draw) v.draw = [](void* u, const TrmlFrame* f) { return static_cast<Hud*>(u)->draw(*f) ? 1 : 0; };
         detail::host->view(detail::self, &v);
     }
-    // fn instead of the function of the game at rva, whose first bytes must be expect (see TrmlHost.hook).
+    // fn instead of the function of the game at rva, whose first bytes must be expect (see TrmlHost.hook_kept: the game's caller
+    // finds its registers as it left them, whatever fn does).
     template <class F> bool hook(uint32_t rva, std::initializer_list<uint8_t> expect, F* fn, F** original) {
+        return detail::host->hook_kept(detail::self, rva, expect.begin(), static_cast<int32_t>(expect.size()),
+                                       reinterpret_cast<const void*>(fn), reinterpret_cast<void**>(original), detail::Result<F>::kind) != 0;
+    }
+    // The same for an fn written in assembly, which is jumped to as the game's function was called (see TrmlHost.hook).
+    template <class F> bool hook_bare(uint32_t rva, std::initializer_list<uint8_t> expect, F* fn, F** original) {
         return detail::host->hook(detail::self, rva, expect.begin(), static_cast<int32_t>(expect.size()),
                                   reinterpret_cast<const void*>(fn), reinterpret_cast<void**>(original)) != 0;
     }
@@ -232,11 +245,12 @@ private:
 
 bool mod_init(trml::Mod& mod);   // the mod's own: describe the page, start; false = it cannot run
 
-#define TRML_MOD(ID, NAME, VERSION, AUTHOR, GAMES)                                                    \
+// BUILDS: those of the game the mod is made for, TRML_BUILD_STEAM | TRML_BUILD_GOG: on another one the loader does not start it.
+#define TRML_MOD(ID, NAME, VERSION, AUTHOR, GAMES, BUILDS)                                            \
     extern "C" __declspec(dllexport) const TrmlModInfo* trml_mod_info(void) {                         \
-        static const TrmlModInfo i = {sizeof(TrmlModInfo), TRML_API, ID, NAME, VERSION, AUTHOR, GAMES}; \
+        static const TrmlModInfo i = {sizeof(TrmlModInfo), TRML_API, ID, NAME, VERSION, AUTHOR, GAMES, BUILDS}; \
         return &i;                                                                                    \
-    }                                                                                                 \
+    }                                                                                           \
     extern "C" __declspec(dllexport) int trml_mod_init(const TrmlHost* h, TrmlMod* s) {               \
         trml::detail::host = h;                                                                       \
         trml::detail::self = s;                                                                       \

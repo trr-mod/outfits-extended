@@ -350,8 +350,7 @@ int64_t draw_lara(void* item) {
 }  // namespace
 
 bool install(trml::Mod& mod, const packs::Library* library) {
-    for (const auto& g : tomb::GAMES)
-        if (g.bit == trml::game()) g_game = &g;
+    g_game = tomb::game(trml::game(), trml::build());
     if (!g_game) return false;
     g_base = trml::game_base();
     g_lib = library;
@@ -360,10 +359,13 @@ bool install(trml::Mod& mod, const packs::Library* library) {
         trml::log("the game does not open its files as expected");
         return false;
     }
+    // How hair starts: in I; in II and III on GOG, where two registers are saved and the next instruction is whole; and on Steam.
+    const bool gog = g_game->build == TRML_BUILD_GOG;
     if (!mod.hook(g_game->load_slot, LOAD_SLOT_BYTES, load_slot, &g_load_slot) ||
         !mod.hook(g_game->draw_lara, DRAW_LARA_BYTES, draw_lara, &g_draw_lara) ||
         !(g_game->number == 1 ? mod.hook(g_game->hair, {0x40, 0x55, 0x53, 0x41, 0x54}, hair, &g_hair)
-                              : mod.hook(g_game->hair, {0x40, 0x53, 0x55, 0x41, 0x55}, hair, &g_hair))) {
+          : gog ? mod.hook(g_game->hair, {0x40, 0x53, 0x41, 0x55, 0x48, 0x81, 0xEC, 0x58, 0x01, 0, 0}, hair, &g_hair)
+                : mod.hook(g_game->hair, {0x40, 0x53, 0x55, 0x41, 0x55}, hair, &g_hair))) {
         trml::log("another mod has already changed how Lara is loaded or drawn");
         return false;
     }

@@ -20,6 +20,7 @@
 #include "../src/menus.h"
 #include "../src/packs.h"
 #include "../src/wear.h"
+#include "build.h"
 #include "check.h"
 #include "hook.h"
 
@@ -37,6 +38,8 @@ static std::map<std::string, double> g_set = {{"always", 1}};     // what the pl
 static TrmlTickFn g_tick = nullptr;
 static uint8_t* g_base = nullptr;
 static int g_number = 1, g_in_level = 1;
+static uint32_t g_build = TRML_BUILD_STEAM;             // Steam's game or GOG's: that of the DLL build.ps1 has found
+static bool gog() { return g_build == TRML_BUILD_GOG; }
 static std::string g_log, g_about;                      // the page's text
 static const TrmlHost kHost = {
     sizeof(TrmlHost), TRML_API,
@@ -61,14 +64,16 @@ static const TrmlHost kHost = {
     [](TrmlMod*, const TrmlView*) { return 0; },
     [](TrmlMod*, const char*, int) { return 0; },
     [](TrmlMod*, const char*, char*, int) { return 0; },
-    [](TrmlMod*, uint32_t rva, const uint8_t* expect, int32_t size, const void* fn, void** original) {
-        return patch_entry(g_base + rva, expect, static_cast<size_t>(size), fn, original) ? 1 : 0;
-    },
+    nullptr,                                            // (the mod's hooks are ordinary functions: hook_kept)
     [](TrmlMod*, const char* en) { return en; },
     [](TrmlMod*, const char* id, const char* t) { if (!*id) g_about = t; return 1; },
     [] { return 0; },
     [](const TrmlFrame*, const TrmlText*) { return 0; },
-    [](const TrmlFrame*, const TrmlRect*, int32_t, int32_t) { return 0; }};
+    [](const TrmlFrame*, const TrmlRect*, int32_t, int32_t) { return 0; },
+    [] { return g_build; },
+    [](TrmlMod*, uint32_t rva, const uint8_t* expect, int32_t size, const void* fn, void** original, int32_t result) {
+        return patch_entry(g_base + rva, expect, static_cast<size_t>(size), fn, original, result) ? 1 : 0;
+    }};
 
 static void pick(const char* id, double v) {
     Row& r = g_rows.at(id);
@@ -93,10 +98,11 @@ static int option(const std::string& label) {                   // of the packs,
 
 // ---- the game, and the exe's part ----
 
-// Only for this test: load the models of a level; free them; the renderer of one model; the objects.
+// Only for this test: load the models of a level; free them; the renderer of one model; the objects. Steam's, then GOG's.
 struct Places { uint32_t load_all, free_all, render, objects; };
-static constexpr Places PLACES[] = {{0x0966B0, 0x095050, 0x06C880, 0x420DA0}, {0x0D1EA0, 0x0D0840, 0x09D6F0, 0x45EF00},
-                                    {0x118F30, 0x1178D0, 0x0EA6B0, 0x4C0D40}};
+static constexpr Places PLACES[2][3] = {
+    {{0x0966B0, 0x095050, 0x06C880, 0x420DA0}, {0x0D1EA0, 0x0D0840, 0x09D6F0, 0x45EF00}, {0x118F30, 0x1178D0, 0x0EA6B0, 0x4C0D40}},
+    {{0x096510, 0x094EA0, 0x06C400, 0x41FE60}, {0x0D1C00, 0x0D0590, 0x09D730, 0x45DFC0}, {0x117190, 0x115B20, 0x0E86B0, 0x4BDE00}}};
 static const Places* P;
 static const tomb::Game* G;
 static fs::path g_games;
@@ -408,15 +414,22 @@ static std::string memo(const fs::path& file) {
 
 // Only for this test: its texts; Lara's item; the animations; the function that reads the keys;
 // photo mode's start; the background's animation of II and III; how wide a text is (the exe has the letters); all texts are drawn;
-// the lines of help under the outfits; what has nothing to do with outfits and is left out.
+// the lines of help under the outfits; what has nothing to do with outfits and is left out. Steam's, then GOG's. (The last one that
+// Steam's leave out sets the lights of the level back as photo mode opens; in GOG's it is not a function, but part of that.)
 struct Lists { uint32_t texts, lara, anims, read_keys, photo_enter, minus1, widths[2], draw_texts, help; std::vector<uint32_t> none; };
-static const Lists LISTS[] = {
+static const Lists LISTS[2][3] = {{
     {0x2C4D80, 0x33EA90, 0x420A68, 0x053BC0, 0x07A9A0, 0, {0x08B6E0, 0x08B870}, 0x08BA30, 0x0A00E0,
      {0x053B50, 0x0787F0, 0x055480, 0x0558F0, 0x0806E0, 0x013CE0, 0x055750, 0x0568D0, 0x06F910, 0x07B5D0, 0x020590, 0x064EE0}},
     {0x302EE0, 0x37CBB0, 0x4311D0, 0x085400, 0x0B4E40, 0x13FAA0, {0x0BDF30, 0x0BE0C0}, 0x0BE280, 0x0C8C70,
      {0x085390, 0x0B2C90, 0x086AF0, 0x01CDC0, 0x086F60, 0x0A9C10, 0x0A6DD0, 0x0A7860, 0x086DC0, 0x087FA0, 0x0A0AF0, 0x0B5AE0, 0x0DB810, 0x095830}},
     {0x35CDC0, 0x3D6AD0, 0x4903E0, 0x0CF200, 0x108E40, 0x191AB0, {0x10E6B0, 0x10E840}, 0x10EA00, 0x122940,
-     {0x0CF190, 0x106C90, 0x0D0920, 0x031760, 0x0D0D90, 0x0F8AF0, 0x0F2AD0, 0x0F3560, 0x0D0BF0, 0x0D1DD0, 0x0EDAE0, 0x109AE0, 0x01A120, 0x0E2840}}};
+     {0x0CF190, 0x106C90, 0x0D0920, 0x031760, 0x0D0D90, 0x0F8AF0, 0x0F2AD0, 0x0F3560, 0x0D0BF0, 0x0D1DD0, 0x0EDAE0, 0x109AE0, 0x01A120, 0x0E2840}}}, {
+    {0x2C3E40, 0x33DB50, 0x41FB28, 0x053BD0, 0x07A360, 0, {0x08B660, 0x08B7F0}, 0x08B9B0, 0x09FD10,
+     {0x053B60, 0x0785A0, 0x055490, 0x055900, 0x080090, 0x013CC0, 0x055760, 0x056900, 0x06F490, 0x07AFB0, 0x020450}},
+    {0x301FA0, 0x37BC70, 0x430290, 0x0858C0, 0x0B5040, 0x13EAA0, {0x0BE360, 0x0BE4F0}, 0x0BE6B0, 0x0C8E80,
+     {0x085850, 0x0B3280, 0x086FC0, 0x01CD10, 0x087430, 0x0A9C30, 0x0A6DB0, 0x0A7860, 0x087290, 0x088490, 0x0A0B30, 0x0B5D00, 0x0DC358}},
+    {0x359E80, 0x3D3B90, 0x48D4A0, 0x0CD620, 0x106F40, 0x18EAB0, {0x10CA00, 0x10CB90}, 0x10CD50, 0x120980,
+     {0x0CD5B0, 0x105180, 0x0CED40, 0x031650, 0x0CF1B0, 0x0F6A10, 0x0F0A60, 0x0F1510, 0x0CF010, 0x0D0210, 0x0EBAE0, 0x107C00, 0x019ED0}}}};
 static int g_keys = 0;
 static std::string g_photo_text;                     // the name of the outfit in photo mode, as it is drawn
 enum { LEFT = 0x8000, RIGHT = 0x10000, DOWN = 0x4000, UP = 0x2000, PAGE = 0x40000, LEAVE = 0x200000, RESET = 0x8000000 };
@@ -431,7 +444,7 @@ static bool nothing_of_ours() {                      // in what the game keeps a
            !(field<uint32_t>(tomb::IFACE_OWNED) >> 30 & 1);
 }
 static void lists_ready() {
-    const Lists& L = LISTS[g_number - 1];
+    const Lists& L = LISTS[gog()][g_number - 1];
     static uint8_t lara[0xE50], zero[0x1000];
     static std::vector<std::string> texts;
     for (int i = 0; i < 400; ++i) texts.push_back("Text " + std::to_string(i));
@@ -460,7 +473,7 @@ static void photo_keys(int keys) {
     CHECK(nothing_of_ours());
 }
 static void open_photo_mode() {                      // on the line of the outfits
-    run(LISTS[g_number - 1].photo_enter);
+    run(LISTS[gog()][g_number - 1].photo_enter);
     CHECK(field<int32_t>(tomb::IFACE_PHOTO) == 1);
     for (int k : {0, int(PAGE), int(UP), int(UP), int(UP), int(DOWN), int(DOWN)}) photo_keys(k);
 }
@@ -726,13 +739,14 @@ static void in_the_games_lists(const fs::path& worn, int alpha, int beta) {
 // ---- the saved games: the game's code begins a level, makes ready what is saved, saves it and puts it back ----
 
 // Only for this test: a level begins (the objects, and what she wears); its number; the function that saves; the level's items;
-// what she has in her hands and on her back, that is left out (0 = it needs nothing that is not there).
+// what she has in her hands and on her back, that is left out (0 = it needs nothing that is not there). Steam's, then GOG's.
 struct Saving { uint32_t begin, level_number, save_game, items, weapons; };
-static constexpr Saving SAVING[] = {{0x0414A0, 0x105AB8, 0x01AAC0, 0x420D78, 0}, {0x06E000, 0x15F208, 0x026720, 0x532700, 0x054B70},
-                                    {0x0ABDB0, 0x1B882C, 0x03E540, 0x4C0D28, 0x078290}};
+static constexpr Saving SAVING[2][3] = {
+    {{0x0414A0, 0x105AB8, 0x01AAC0, 0x420D78, 0}, {0x06E000, 0x15F208, 0x026720, 0x532700, 0x054B70}, {0x0ABDB0, 0x1B882C, 0x03E540, 0x4C0D28, 0x078290}},
+    {{0x0415D0, 0x104AB8, 0x01AA60, 0x41FE38, 0}, {0x06E610, 0x15E2C8, 0x026650, 0x5317C0, 0x054A90}, {0x0AA430, 0x1B58EC, 0x03E3B0, 0x4BDDE8, 0x0780D0}}};
 static std::map<int, Bytes> g_slots;                 // the exe's part: the saves
 static bool g_disk_full = false;
-static constexpr uint32_t SAVED_OUTFIT[] = {0x4F4C8C, 0x532DB0, 0x594EF0};      // in save_data
+static constexpr uint32_t SAVED_OUTFIT[2][3] = {{0x4F4C8C, 0x532DB0, 0x594EF0}, {0x4F3D4C, 0x531E70, 0x591FB0}};     // in save_data
 static std::vector<std::string> lines_of(const fs::path& file) {
     std::ifstream f(file);
     std::vector<std::string> all;
@@ -740,7 +754,7 @@ static std::vector<std::string> lines_of(const fs::path& file) {
     return all;
 }
 struct SavedGames {
-    const Saving& S = SAVING[g_number - 1];
+    const Saving& S = SAVING[gog()][g_number - 1];
     int32_t& worn = field<int32_t>(tomb::IFACE_OUTFIT);
     uint8_t& preferred = field<uint8_t>(tomb::IFACE_PREFERRED);
     int32_t& own = field<int32_t>(tomb::IFACE_LEVEL_OUTFIT);
@@ -785,7 +799,7 @@ struct SavedGames {
         preferred = static_cast<uint8_t>(worn);
         tick();
     }
-    int saved(int slot) const { return *reinterpret_cast<const int32_t*>(&g_slots.at(slot)[SAVED_OUTFIT[g_number - 1] - G->save_data]); }
+    int saved(int slot) const { return *reinterpret_cast<const int32_t*>(&g_slots.at(slot)[SAVED_OUTFIT[gog()][g_number - 1] - G->save_data]); }
 
     void with_packs(const fs::path& mine, int alpha, int beta);
     void without_packs(const fs::path& mine);
@@ -1177,8 +1191,14 @@ __attribute__((naked)) static void rest_of_hair() {  // after its first three pu
         "addq $0x38, %rsp\n"
         "retq\n");
 }
+__attribute__((naked)) static void rest_of_hair_with_room() {    // II and III of GOG: after two pushes and 0x158 bytes of room
+    asm("callq hair_moves\n"
+        "addq $0x168, %rsp\n"
+        "retq\n");
+}
 static void ponytail() {
-    left_out(G->hair + 5, reinterpret_cast<const void*>(rest_of_hair));
+    if (gog() && g_number != 1) left_out(G->hair + 11, reinterpret_cast<const void*>(rest_of_hair_with_room));
+    else left_out(G->hair + 5, reinterpret_cast<const void*>(rest_of_hair));
     for (int n : {1, 6, 28, 2}) {
         wear_own(n);
         g_tick(nullptr, TRML_TICK_PRE);
@@ -1198,8 +1218,9 @@ static std::vector<fs::path> g_links;                // to the packs given: none
 static void on_the_game(const wchar_t* dll, const std::wstring& part, const wchar_t* packs_folder) {
     const bool alone = part == L"alone";
     CHECK(alone || part == L"menus" || part == L"models");
-    P = &PLACES[g_number - 1];
-    G = &tomb::GAMES[g_number - 1];
+    g_build = build_of(g_number);
+    P = &PLACES[gog()][g_number - 1];
+    G = tomb::game(uint32_t(1) << (g_number - 1), g_build);
     const std::wstring n = std::to_wstring(g_number);
     const fs::path here = fs::current_path(), mine = here / n / L"mods" / L"outfits";
     fs::create_directories(mine);

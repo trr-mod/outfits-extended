@@ -275,11 +275,11 @@ int64_t photo_ui(int64_t a, int64_t b, int64_t c, int64_t d) {
 }  // namespace
 
 bool install(trml::Mod& mod, const std::vector<std::string>& labels, void (*changed)(int, bool, bool)) {
-    for (const auto& g : tomb::GAMES)
-        if (g.bit == trml::game()) g_game = &g;
+    g_game = tomb::game(trml::game(), trml::build());
     if (!g_game) return false;
     g_base = trml::game_base();
     g_changed = changed;
+    const bool gog = g_game->build == TRML_BUILD_GOG;      // (two of these begin with other instructions there)
     for (const auto& l : labels) g_names.push_back(short_name(l));
     // Where the lists end: both are to be as we know them before anything is changed.
     static constexpr uint8_t LAST = OURS - 1, CMP[] = {0x83, 0xF8, LAST}, MOV[] = {0xB8, LAST, 0, 0, 0};
@@ -287,10 +287,11 @@ bool install(trml::Mod& mod, const std::vector<std::string>& labels, void (*chan
     for (uint32_t t : {g_game->photo_rows, g_game->photo_defaults})
         if (row(t, tomb::ROW_LABEL) != 77 || row(t, tomb::ROW_MAX) != LAST - 1) return false;
     if (!mod.hook(g_game->set_outfit, {0x4C, 0x8B, 0xDC, 0x57, 0x41, 0x57}, set_outfit, &g_set_outfit) ||
-        !mod.hook(g_game->wardrobe, {0x4C, 0x8B, 0xDC, 0x53, 0x41, 0x55}, wardrobe, &g_wardrobe) ||
+        !mod.hook(g_game->wardrobe, {0x4C, 0x8B, 0xDC, uint8_t(gog ? 0x56 : 0x53), 0x41, 0x55}, wardrobe, &g_wardrobe) ||
         !mod.hook(g_game->photo_frame, {0x48, 0x89, 0x5C, 0x24, 0x10}, photo_frame, &g_photo_frame) ||
         !mod.hook(g_game->photo_exit, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20}, photo_exit, &g_photo_exit) ||
-        !mod.hook(g_game->photo_ui, {0x40, 0x56, 0x57, 0x41, 0x57}, photo_ui, &g_photo_ui) ||
+        !(gog ? mod.hook(g_game->photo_ui, {0x40, 0x57, 0x41, 0x55, 0x41, 0x57}, photo_ui, &g_photo_ui)
+              : mod.hook(g_game->photo_ui, {0x40, 0x56, 0x57, 0x41, 0x57}, photo_ui, &g_photo_ui)) ||
         !mod.hook(g_game->photo_apply, {0x40, 0x55, 0x56, 0x48, 0x83, 0xEC, 0x28}, photo_apply, &g_photo_apply)) return false;
     return g_ready = list();
 }

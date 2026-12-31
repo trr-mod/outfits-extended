@@ -31,13 +31,13 @@ if (-not $Test) { exit 0 }
 $scratch = "$PSScriptRoot\build\run-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 New-Item -ItemType Directory $scratch | Out-Null
 function Skip($what) { Write-Host "SKIPPED: $what" -ForegroundColor Yellow }
-$supported = @{ 1 = '979990F9'; 2 = 'C91E8FE7'; 3 = '067A1861' }   # the games the mod is made for: how the SHA-256 of the supported build starts
+$supported = @{ 1 = '979990F9', '5BB06D27'; 2 = 'C91E8FE7', '961B9E39'; 3 = '067A1861', '76F41250' }   # the games the mod is made for: how the SHA-256 of the supported builds starts, Steam's and GOG's
 $runs = @()
 $runs += , @('outfits', 'outfits', @())
 foreach ($n in $supported.Keys | Sort-Object) {
     # (with a loader installed the game's own file is tombN_orig.dll)
     $dll = @("$Game\$n\tomb${n}_orig.dll", "$Game\$n\tomb$n.dll") | Where-Object { Test-Path $_ } |
-        Where-Object { (Get-FileHash $_ -Algorithm SHA256).Hash.StartsWith($supported[$n]) } | Select-Object -First 1
+        Where-Object { $sum = (Get-FileHash $_ -Algorithm SHA256).Hash; $supported[$n] | Where-Object { $sum.StartsWith($_) } } | Select-Object -First 1
     if ($dll) { Copy-Item $dll "$scratch\original$n.dll" }
     if ($dll) {
         foreach ($part in 'menus', 'models', 'alone') {

@@ -8,7 +8,6 @@
 #include "games.h"
 #include "wear.h"
 
-extern "C" { uint8_t* g_store_rest = nullptr; }      // for store_of_three
 
 namespace saves {
 namespace {
@@ -111,13 +110,6 @@ void keep(Id save, const std::string& key) {
 
 // ---- in the place of the game's functions; each runs unchanged ----
 
-// That of III itself. (The way the loader gives to a hooked function goes through rax, which this one still uses after its first bytes.)
-__attribute__((naked)) int64_t store_of_three(int64_t, int64_t, int64_t, int64_t) {
-    asm("movq %rsp, %rax\n"
-        "movl %ecx, 0x8(%rax)\n"
-        "subq $0x58, %rsp\n"
-        "jmpq *g_store_rest(%rip)\n");
-}
 
 // It makes ready what is saved; at once after it the save is written, with the next number.
 int64_t store(int64_t what, int64_t b, int64_t c, int64_t d) {
@@ -158,8 +150,7 @@ int64_t load(int64_t what, int64_t b, int64_t c, int64_t d) {      // it puts ev
 }  // namespace
 
 bool install(trml::Mod& mod, const packs::Library* library, const std::filesystem::path& file, void (*changed)(int, bool)) {
-    for (const auto& g : tomb::GAMES)
-        if (g.bit == trml::game()) g_game = &g;
+    g_game = tomb::game(trml::game(), trml::build());
     if (!g_game) return false;
     g_base = trml::game_base();
     g_lib = library;
@@ -173,11 +164,7 @@ bool install(trml::Mod& mod, const packs::Library* library, const std::filesyste
     switch (g_game->number) {
         case 1: ok = hook({0x4C, 0x8B, 0xDC, 0x48, 0x81, 0xEC, 0xC8, 0, 0, 0}, {0x48, 0x81, 0xEC, 0xD8, 0, 0, 0}); break;
         case 2: ok = hook({0x4C, 0x8B, 0xDC, 0x48, 0x81, 0xEC, 0xC8, 0, 0, 0}, {0x41, 0x55, 0x48, 0x81, 0xEC, 0xC0, 0, 0, 0}); break;
-        case 3:
-            ok = hook({0x48, 0x8B, 0xC4, 0x89, 0x48, 0x08, 0x48, 0x83, 0xEC, 0x58}, {0x48, 0x81, 0xEC, 0xC8, 0, 0, 0});
-            g_store_rest = g_base + g_game->store + 10;
-            g_store = store_of_three;
-            break;
+        case 3: ok = hook({0x48, 0x8B, 0xC4, 0x89, 0x48, 0x08, 0x48, 0x83, 0xEC, 0x58}, {0x48, 0x81, 0xEC, 0xC8, 0, 0, 0}); break;
     }
     return ok;
 }
