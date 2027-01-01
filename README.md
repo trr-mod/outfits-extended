@@ -81,8 +81,12 @@ Press F11 and open the **Outfits Extended** page:
 | Hands | as in the game, with gloves or bare, for the outfits you added |
 | Next outfit, Previous outfit | keys that change outfit while you play, through the whole list and round again; none by default |
 
+<p align="center"><img src="docs/keys.gif" width="560" alt="The page Outfits Extended, then Lara by the fireplace of Croft Manor changing outfit at the press of a key"></p>
+
 The outfits you added are also at the end of the list where the game changes outfits, and of the one in **photo mode**, with "(Mod)" after the name.
 From the first outfit, go back once to reach the last.
+
+<p align="center"><img src="docs/list.gif" width="560" alt="The outfit list of photo mode in Croft Manor: the game's outfits first, then the added ones with (Mod) after the name"></p>
 
 The outfits you have not unlocked stay locked in the game's own lists: to wear them, use the F11 page or the two keys. The mod unlocks nothing in
 the game: the outfits and achievements of the challenges are earned as always.
